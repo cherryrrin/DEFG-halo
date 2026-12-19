@@ -70,6 +70,16 @@ Halo's own interface (panel, controls, pages) is styled with the DEFG design sys
 - The interface Light/Dark switch is unrelated to the canvas base color.
 - `/#/styleguide` (temporary) shows every control in Light and Dark. Delete it when no longer needed.
 
+## Responsive rule for all UI
+
+Every new panel and control must work at **mobile (390px wide), tablet (820px) and desktop (1440px)**.
+
+- **Touch-friendly:** every tap target is at least 44px by 44px (the visible control can be smaller if its hit area is padded to 44px). Nothing may depend on hover: anything shown on hover must also be reachable by tap and by keyboard. Dragging must have a non-drag alternative (keyboard, or typed values).
+- **Tokens:** type sizes and spacing come from the DEFG **Responsive** tokens, so they follow the Desktop and Mobile modes (`--responsive-*`). Colors still come only from Mapped tokens (see Interface theme).
+- **Mobile layout (under 640px):** controls live in a **bottom sheet with tabs: Shapes, Color, Light, Motion, Export**. Build new controls as content that fits inside one of those tabs (one column, no fixed widths, no horizontal scrolling), not as a new floating panel. From 640px up, the controls stay in the side panel, where the same sections are grouped as they are today.
+- **Done means checked:** before saying new UI is done, open it at 390px, 820px and 1440px with Playwright, screenshot each, and look at them. Say plainly what looks off. Include the touch-target and no-hover check.
+- The tab-based bottom sheet is not built yet (today the panel is always a side panel, and the Mobile type tokens switch at 768px). Building it is its own step; until then, new controls should already be written to fit inside a tab.
+
 ## Export and sharing
 
 - **Export** (Export section of the panel, code in `src/engine/export.ts`): PNG at a chosen long side (1280 to 10240 px, same format as the artboard). Anything over 2048 px is drawn in 2048 px tiles and stitched; a test checks tiled and whole renders are pixel-identical. Bigger sizes are the same picture drawn finer (grain size scales with the image). Looping WebM is recorded in real time with MediaRecorder, one loop long (Breathe or Drift only). "Download recipe" saves the recipe JSON and "Open recipe" loads it.
