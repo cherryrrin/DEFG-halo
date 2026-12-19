@@ -27,15 +27,15 @@ Circle and rectangle are **presets** of this one shape (a circle is a square wit
 - `/src/engine`: shader code and rendering logic (GLSL, WebGL2 setup, color blending, seeded randomness). No React in here.
 - `/src/ui`: React components, controls, panels. No shader code in here.
 - `/src/brands`: one generated JSON file per brand (plus the loader and types). Default colors come from here. Halo reads brands from this folder only.
-- `/tokens/<brand>`: the Figma export for that brand (zips) plus its `mapping.json`. This is the source of truth.
+- `/tokens/figma/<brand>`: the Figma export for that brand (zips) plus its `mapping.json`. This is the source of truth.
 - `/scripts`: the token importer (and its tests). Not part of the app.
 
 ## Brand tokens
 
 **The Figma export is the source of truth.** Everything in `/src/brands/*.json` is generated and must **never be edited by hand**. A test fails if the committed JSON differs from what the importer produces. To change a color, font or size, change it in Figma, re-export, and re-run the importer.
 
-1. Export the four Figma collections as zips (Brand, Alias, Mapped, Responsive) into `/tokens/<brand>/`, replacing the old ones.
-2. Run `npm run import-tokens -- <brand>`. It prints a summary and writes `/src/brands/<brand>.json`.
+1. Export the four Figma collections as zips (Brand, Alias, Mapped, Responsive) into `/tokens/figma/<brand>/`, replacing the old ones.
+2. Run `npm run import-tokens` (every brand in `/tokens/figma`) or `npm run import-tokens -- <brand>` (just one). It prints a summary and writes `/src/brands/<brand>.json`.
 3. Commit the zips and the JSON together.
 
 What the importer reads (everything else is ignored on purpose: spacing scale, border widths, radii, Mobile sizes, paragraph spacing, Mapped colors other than the ones below):
@@ -44,9 +44,9 @@ What the importer reads (everything else is ignored on purpose: spacing scale, b
 - **Alias**: only used to label each scale by purpose (red = Primary, grey = Neutral, ...). Red is also named Error; the name covering the most steps wins and the other goes in `alsoLabeledAs`. Iris has no label and stays an extra scale.
 - **Mapped** (Light and Dark): only `Surface/page` (the page color, which is Halo's canvas base color), `Text/headings` and `Text/body` (for the "preview text on top" toggle).
 - **Responsive** (Desktop only): h1-h6 and paragraph font sizes and line heights, for previews.
-- **`/tokens/<brand>/mapping.json`** is the one file you edit by hand. It holds the brand's display name and its starter **palettes**. Each palette has three roles, `base`, `accent` and `highlight`, written as `scale/step` (for example `"red/500"`, or `"foundation/white"`). These sit on the page color from Mapped. A typo gives a clear error naming the palette and listing what exists.
+- **`/tokens/figma/<brand>/mapping.json`** is the one file you edit by hand. It holds the brand's display name and its starter **palettes**. Each palette has three roles, `base`, `accent` and `highlight`, written as `scale/step` (for example `"red/500"`, or `"foundation/white"`). These sit on the page color from Mapped. A typo gives a clear error naming the palette and listing what exists.
 
-To add another brand: make `/tokens/<brand>/` with the four zips and a `mapping.json`, then run the importer for it. Brand ids are lowercase letters, numbers and dashes.
+To add another brand: make `/tokens/figma/<brand>/` with the four zips and a `mapping.json`, then run the importer for it. Brand ids are lowercase letters, numbers and dashes.
 
 Check the colors by eye at `/#/swatches` in the dev server (all scales, base colors, text and palettes).
 
@@ -81,7 +81,7 @@ The user is a designer, not a developer.
 - Lint: `npm run lint`
 - Format: `npm run format` (writes) or `npm run format:check`
 - Production build: `npm run build`
-- Import brand tokens: `npm run import-tokens -- defg` (writes `src/brands/defg.json`)
+- Import brand tokens: `npm run import-tokens` (all brands) or `npm run import-tokens -- defg` (writes `src/brands/defg.json`)
 
 Setup notes:
 

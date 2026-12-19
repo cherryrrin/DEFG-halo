@@ -1,10 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT, buildBrand, checkBrandId } from './tokens/load.ts'
+import { ROOT, buildBrand, checkBrandId, listBrands } from './tokens/load.ts'
 import type { BrandFile } from '../src/brands/types.ts'
 
-// Usage: npm run import-tokens -- <brand>
-// Reads /tokens/<brand>/ and writes /src/brands/<brand>.json.
+// Usage: npm run import-tokens              (every brand in /tokens/figma)
+//        npm run import-tokens -- <brand>   (just one)
+// Reads /tokens/figma/<brand>/ and writes /src/brands/<brand>.json.
 
 function summarize(brand: BrandFile): string {
   const lines: string[] = []
@@ -58,18 +59,30 @@ function summarize(brand: BrandFile): string {
   return lines.join('\n')
 }
 
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : String(error)
+
+let brandIds: string[]
 try {
-  const brandId = checkBrandId(process.argv[2])
-  const brand = buildBrand(brandId)
-  const outDir = join(ROOT, 'src', 'brands')
-  mkdirSync(outDir, { recursive: true })
-  const outPath = join(outDir, `${brandId}.json`)
-  writeFileSync(outPath, JSON.stringify(brand, null, 2) + '\n')
-  console.log(summarize(brand))
-  console.log(`\nWrote src/brands/${brandId}.json`)
+  brandIds = process.argv[2] ? [checkBrandId(process.argv[2])] : listBrands()
 } catch (error) {
-  console.error(
-    `\nImport failed: ${error instanceof Error ? error.message : String(error)}`,
-  )
-  process.exitCode = 1
+  console.error(`\nImport failed: ${message(error)}`)
+  process.exit(1)
 }
+
+// One brand failing should not hide the others, so go through all and report at the end.
+const failed: string[] = []
+for (const brandId of brandIds) {
+  try {
+    const brand = buildBrand(brandId)
+    const outDir = join(ROOT, 'src', 'brands')
+    mkdirSync(outDir, { recursive: true })
+    writeFileSync(join(outDir, `${brandId}.json`), JSON.stringify(brand, null, 2) + '\n')
+    console.log(summarize(brand))
+    console.log(`\nWrote src/brands/${brandId}.json\n`)
+  } catch (error) {
+    failed.push(brandId)
+    console.error(`\nImport failed for "${brandId}": ${message(error)}\n`)
+  }
+}
+if (failed.length > 0) process.exitCode = 1

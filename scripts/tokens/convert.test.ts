@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { convertTokens, makeColor } from './convert.ts'
 import type { MappingConfig, TokenSources } from './convert.ts'
-import { ROOT, buildBrand, checkBrandId } from './load.ts'
+import { ROOT, buildBrand, checkBrandId, listBrands } from './load.ts'
 
 // ---------- tiny hand-made Figma data, for testing rules and error messages ----------
 
@@ -222,6 +222,12 @@ describe('the real DEFG export', () => {
   it('matches the committed src/brands/defg.json, so nobody edited it by hand', () => {
     const committed = readFileSync(join(ROOT, 'src', 'brands', 'defg.json'), 'utf8')
     expect(committed).toBe(JSON.stringify(brand, null, 2) + '\n')
+  })
+})
+
+describe('listBrands', () => {
+  it('finds every brand folder in tokens/figma', () => {
+    expect(listBrands()).toContain('defg')
   })
 })
 

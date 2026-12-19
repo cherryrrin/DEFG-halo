@@ -1,13 +1,25 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
 import { convertTokens } from './convert.ts'
 import type { MappingConfig, RawTree } from './convert.ts'
 import type { BrandFile } from '../../src/brands/types.ts'
 
-// Reads /tokens/<brand>/*.zip (the Figma export) and mapping.json, then converts them.
+// Reads /tokens/figma/<brand>/*.zip (the Figma export) and mapping.json, then converts them.
 
 export const ROOT = join(import.meta.dirname, '..', '..')
+
+/** Every brand that has a folder in /tokens/figma, in alphabetical order. */
+export function listBrands(root: string = ROOT): string[] {
+  const dir = join(root, 'tokens', 'figma')
+  if (!existsSync(dir)) throw new Error('There is no tokens/figma folder.')
+  const brands = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+  if (brands.length === 0) throw new Error('tokens/figma has no brand folders in it.')
+  return brands
+}
 
 /** Brand ids become folder and file names, so keep them boring. */
 export function checkBrandId(brandId: string | undefined): string {
@@ -20,7 +32,7 @@ export function checkBrandId(brandId: string | undefined): string {
 }
 
 /** Read one collection zip. Returns its token trees keyed by Figma mode name (lowercase). */
-function readCollection(zipPath: string): Record<string, RawTree> {
+export function readCollection(zipPath: string): Record<string, RawTree> {
   if (!existsSync(zipPath)) throw new Error(`Missing ${zipPath}. Export it from Figma.`)
   const files = unzipSync(new Uint8Array(readFileSync(zipPath)))
   const trees: Record<string, RawTree> = {}
@@ -62,11 +74,12 @@ function needMode(
 }
 
 export function buildBrand(brandId: string, root: string = ROOT): BrandFile {
-  const dir = join(root, 'tokens', brandId)
-  if (!existsSync(dir)) throw new Error(`There is no folder at tokens/${brandId}.`)
+  const dir = join(root, 'tokens', 'figma', brandId)
+  if (!existsSync(dir)) throw new Error(`There is no folder at tokens/figma/${brandId}.`)
 
   const mappingPath = join(dir, 'mapping.json')
-  if (!existsSync(mappingPath)) throw new Error(`Missing tokens/${brandId}/mapping.json.`)
+  if (!existsSync(mappingPath))
+    throw new Error(`Missing tokens/figma/${brandId}/mapping.json.`)
   const config = JSON.parse(readFileSync(mappingPath, 'utf8')) as MappingConfig
 
   const mapped = readCollection(join(dir, 'Mapped.zip'))
