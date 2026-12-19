@@ -16,6 +16,7 @@ import {
   type ShapePresetId,
 } from '../engine/recipe'
 import { MAX_STOPS } from '../engine/color'
+import { layoutForWidth } from './layout'
 import { rampFromPalette, reconcileRamp, type PaletteChange } from '../engine/ramp'
 import { seededRandom } from '../engine/seed'
 import { readRecipeFromHash } from '../engine/share'
@@ -64,6 +65,9 @@ interface HaloState {
   /** Loop position (0 to 1) to hold the picture at. Null = follow the clock. For tests. */
   phase: number | null
   setPhase: (phase: number | null) => void
+  /** Motion is playing. Starts paused when the device asks for reduced motion. */
+  playing: boolean
+  setPlaying: (playing: boolean) => void
   setCanvasPreset: (id: CanvasPresetId) => void
   /** Which brand palette is selected, or 'custom' once a color was edited. */
   paletteId: string
@@ -92,6 +96,22 @@ interface HaloState {
   newSeed: () => void
 }
 
+/** True when the device asks for less motion (an accessibility setting). */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof matchMedia === 'function' &&
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+/** The picture a new visit starts with. Phones start with one halo layer fewer, to stay smooth. */
+function startingRecipe(): Recipe {
+  const recipe = createDefaultRecipe(brandPalettes[0].palette)
+  return layoutForWidth(window.innerWidth) === 'mobile'
+    ? { ...recipe, layers: Math.max(1, recipe.layers - 1) }
+    : recipe
+}
+
 /** Swap in a new palette, and let each shape's gradient follow (see reconcileRamp). */
 function withPalette(
   r: Recipe,
@@ -109,7 +129,7 @@ function withPalette(
 }
 
 export const useHaloStore = create<HaloState>((set, get) => ({
-  recipe: start.recipe ?? createDefaultRecipe(brandPalettes[0].palette),
+  recipe: start.recipe ?? startingRecipe(),
   paletteId: start.recipe ? paletteIdFor(start.recipe) : brandPalettes[0].id,
   notice: start.notice,
   setNotice: (notice) => set({ notice }),
@@ -117,6 +137,8 @@ export const useHaloStore = create<HaloState>((set, get) => ({
     set({ recipe, paletteId: paletteIdFor(recipe), selectedShape: 0 }),
   phase: null,
   setPhase: (phase) => set({ phase }),
+  playing: !prefersReducedMotion(),
+  setPlaying: (playing) => set({ playing }),
   setCanvasPreset: (id) => get().update((r) => ({ ...r, canvas: canvasFor(id) })),
   update: (change) => set({ recipe: clampRecipe(change(get().recipe)) }),
   selectedShape: 0,

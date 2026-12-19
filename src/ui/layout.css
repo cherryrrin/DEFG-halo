@@ -40,12 +40,12 @@ html:has(.halo-app) {
   box-sizing: border-box;
   padding: var(--brand-scale-300);
   background: var(--surface-page);
+  /* The picture is sized from this box (cqw, cqh), whatever quality it is drawn at. */
+  container-type: size;
 }
 .halo-artboard {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  height: auto;
   /* Touches on the picture belong to the picture, never to page scrolling. */
   touch-action: none;
 }

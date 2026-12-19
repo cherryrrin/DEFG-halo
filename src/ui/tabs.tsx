@@ -331,6 +331,8 @@ export function LightTab() {
 }
 
 export function MotionTab() {
+  const playing = useHaloStore((s) => s.playing)
+  const { setPlaying } = useHaloStore.getState()
   const { recipe, update } = usePanelState()
   return (
     <>
@@ -367,6 +369,13 @@ export function MotionTab() {
           step={0.01}
           format={pct}
         />
+        <Button
+          disabled={recipe.motion.mode === 'still'}
+          aria-pressed={playing}
+          onClick={() => setPlaying(!playing)}
+        >
+          {playing ? 'Pause motion' : 'Play motion'}
+        </Button>
       </Section>
     </>
   )
