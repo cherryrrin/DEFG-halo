@@ -22,6 +22,8 @@ import { GradientEditor } from './GradientEditor'
 import { StopList } from './StopList'
 import { ExportSection } from './ExportSection'
 import { ImportSection } from './ImportSection'
+import { useLayout } from './layout'
+import { usePrefs } from './prefs'
 import { ThemeToggle } from './ThemeToggle'
 import './panel.css'
 
@@ -371,11 +373,21 @@ export function MotionTab() {
 }
 
 export function ExportTab() {
+  const layout = useLayout()
+  const fade = usePrefs((s) => s.fadeWhileAdjusting)
+  const setFade = usePrefs((s) => s.setFadeWhileAdjusting)
   return (
     <>
       <ExportSection />
       <Section title="Interface">
         <ThemeToggle />
+        {layout === 'mobile' && (
+          <Toggle
+            label="Fade controls while dragging"
+            checked={fade}
+            onChange={setFade}
+          />
+        )}
       </Section>
     </>
   )

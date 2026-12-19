@@ -64,6 +64,8 @@ describe('component styling rules', () => {
       '--font-weight-light',
       '--font-weight-regular',
       '--font-weight-bold',
+      // Layout: the bottom sheet's current height, written by Sheet.tsx so the canvas can refit.
+      '--halo-sheet-h',
     ])
     for (const file of componentFiles) {
       const text = readFileSync(file, 'utf8')

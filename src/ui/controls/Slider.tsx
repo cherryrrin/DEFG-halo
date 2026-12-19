@@ -1,5 +1,6 @@
 import * as RadixSlider from '@radix-ui/react-slider'
 import { useId } from 'react'
+import { beginAdjusting } from '../prefs'
 
 export interface SliderProps {
   label: string
@@ -48,6 +49,7 @@ export function Slider({
         max={max}
         step={step}
         disabled={disabled}
+        onPointerDown={beginAdjusting}
       >
         <RadixSlider.Track className="ctl-slider-track">
           <RadixSlider.Range className="ctl-slider-range" />

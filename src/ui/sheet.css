@@ -1,0 +1,125 @@
+/*
+  The mobile bottom sheet (under 640px). Its height is set from JavaScript, which also
+  writes the same number to --halo-sheet-h on the app so the canvas can refit above it.
+*/
+
+.halo-app[data-layout='mobile'] .halo-stage {
+  /* Leave room for the sheet; the canvas fits what is left, with margins. */
+  bottom: var(--halo-sheet-h, 0px);
+  padding: max(var(--brand-scale-300), env(safe-area-inset-top))
+    max(var(--brand-scale-300), env(safe-area-inset-right)) var(--brand-scale-300)
+    max(var(--brand-scale-300), env(safe-area-inset-left));
+  transition: bottom 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.halo-app[data-layout='mobile'][data-sheet-dragging] .halo-stage {
+  transition: none;
+}
+
+.halo-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-top: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-md) var(--alias-border-radius-md) 0 0;
+  background: var(--surface-page);
+  color: var(--text-body);
+  transition:
+    height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.15s ease;
+}
+.halo-sheet[data-dragging] {
+  transition: opacity 0.15s ease;
+}
+/* "See while adjusting": nearly see-through while a finger is on a slider. */
+.halo-sheet[data-adjusting] {
+  opacity: 0.12;
+}
+
+.halo-sheet-header {
+  flex: none;
+  /* Only this strip drags the sheet, so the browser must not pan or zoom from it. */
+  touch-action: none;
+  user-select: none;
+  background: var(--surface-page);
+}
+.halo-sheet-handle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--brand-scale-700);
+  cursor: grab;
+}
+.halo-sheet-handle:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: calc(-1 * var(--alias-border-width-md));
+}
+.halo-sheet-grip {
+  width: var(--brand-scale-1000);
+  height: var(--brand-scale-100);
+  border-radius: var(--alias-border-radius-round);
+  background: var(--border-default);
+}
+.halo-sheet-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0 max(var(--brand-scale-100), env(safe-area-inset-left)) 0
+    max(var(--brand-scale-100), env(safe-area-inset-right));
+}
+.halo-sheet-tab {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--brand-scale-1100);
+  padding: 0 var(--brand-scale-100);
+  border-bottom: var(--alias-border-width-md) solid transparent;
+  color: var(--text-caption);
+  font-family: var(--font-sans);
+  font-size: var(--responsive-paragraph-sm-font-size);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.halo-sheet-tab[aria-selected='true'] {
+  color: var(--text-headings);
+  border-bottom-color: var(--border-action);
+}
+.halo-sheet-tab:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: calc(-1 * var(--alias-border-width-md));
+}
+
+.halo-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: var(--alias-border-width-sm) solid var(--border-default);
+  /* Vertical swipes scroll; the controls inside capture their own drags. */
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.halo-sheet-body > :last-child {
+  border-bottom: none;
+}
+/* Measures the bottom safe area (home indicator) so the collapsed sheet clears it. */
+.halo-sheet-safe {
+  flex: none;
+  height: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo-sheet,
+  .halo-app[data-layout='mobile'] .halo-stage {
+    transition: none;
+  }
+}

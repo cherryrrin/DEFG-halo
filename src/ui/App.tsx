@@ -3,9 +3,11 @@ import { Drawer } from './Drawer'
 import { GradientCanvas } from './GradientCanvas'
 import { useLayout } from './layout'
 import { PanelContent } from './Panel'
+import { Sheet } from './Sheet'
 import { Styleguide } from './Styleguide'
 import { Swatches } from './Swatches'
 import './layout.css'
+import './sheet.css'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
@@ -28,8 +30,10 @@ export function App() {
         <aside className="halo-panel" data-testid="halo-panel" aria-label="Halo controls">
           <PanelContent />
         </aside>
-      ) : (
+      ) : layout === 'tablet' ? (
         <Drawer />
+      ) : (
+        <Sheet />
       )}
     </div>
   )

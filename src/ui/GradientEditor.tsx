@@ -35,6 +35,7 @@ import {
   type RampStop,
 } from '../engine/ramp'
 import { Button, Select, Slider } from './controls'
+import { beginAdjusting } from './prefs'
 import { useHaloStore } from './store'
 
 // The glow gradient of one shape, edited like in a design tool: a bar with a handle for
@@ -281,6 +282,7 @@ export function GradientEditor({ shapeIndex }: { shapeIndex: number }) {
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = { index }
+    beginAdjusting()
     setSelected(index)
   }
   const moveDrag = (event: PointerEvent<HTMLButtonElement>) => {
