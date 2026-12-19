@@ -1,59 +1,41 @@
 import { useEffect, useRef } from 'react'
-import { createPlaceholderRenderer } from '../engine/placeholder'
-import { useHaloStore } from './store'
+import { compileRecipe } from '../engine/compile'
+import { createAuraRenderer, type AuraRenderer } from '../engine/renderer'
+import { canvasBaseHex, useHaloStore } from './store'
 
-/** A canvas that fills the window and draws the placeholder animated gradient. */
+/**
+ * The artboard. Its pixel size comes from the recipe, never from the window, so the same
+ * recipe always draws the same picture. CSS only scales it to fit the space left of the panel.
+ */
 export function GradientCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const rendererRef = useRef<AuraRenderer | null>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    const renderer = createAuraRenderer(canvas)
+    rendererRef.current = renderer
 
-    const renderer = createPlaceholderRenderer(canvas)
-
-    const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2)
-      renderer.resize(
-        Math.max(1, Math.round(canvas.clientWidth * ratio)),
-        Math.max(1, Math.round(canvas.clientHeight * ratio)),
-      )
+    const draw = () => {
+      const recipe = useHaloStore.getState().recipe
+      renderer.draw(compileRecipe(recipe, canvasBaseHex(recipe)))
     }
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
-
-    // Time advances by (real time x speed), so moving the slider changes the pace
-    // smoothly instead of making the picture jump.
-    let animationTime = 0
-    let last = performance.now()
-    let frame = 0
-    const tick = (now: number) => {
-      animationTime += ((now - last) / 1000) * useHaloStore.getState().speed
-      last = now
-      renderer.draw(animationTime)
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-
+    draw()
+    // Draw only when the recipe changes. There is no animation loop.
+    const unsubscribe = useHaloStore.subscribe((state, previous) => {
+      if (state.recipe !== previous.recipe) draw()
+    })
     return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
+      unsubscribe()
       renderer.dispose()
+      rendererRef.current = null
     }
   }, [])
 
   return (
-    <canvas
-      ref={canvasRef}
-      data-testid="halo-canvas"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      }}
-    />
+    <div className="halo-stage">
+      <canvas ref={canvasRef} data-testid="halo-canvas" className="halo-artboard" />
+    </div>
   )
 }
