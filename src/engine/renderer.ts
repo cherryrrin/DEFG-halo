@@ -23,6 +23,19 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
 export interface AuraRenderer {
   /** Draw the picture. Same uniforms in, same pixels out. */
   draw(uniforms: AuraUniforms): void
+  /**
+   * Draw one rectangle of the full picture: `width` x `height` pixels starting `x` from the
+   * left and `y` from the bottom. The canvas becomes that size. Used for big exports.
+   */
+  drawRegion(
+    uniforms: AuraUniforms,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void
+  /** The biggest single drawing this graphics card allows, in pixels per side. */
+  readonly maxSize: number
   dispose(): void
 }
 
@@ -69,37 +82,51 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     ditherSeed: loc('uDitherSeed'),
   }
 
+  const drawRegion = (
+    v: AuraUniforms,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ) => {
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width
+      canvas.height = height
+    }
+    gl.viewport(0, 0, width, height)
+    gl.uniform2f(u.resolution, v.resolution[0], v.resolution[1])
+    gl.uniform2f(u.offset, x, y)
+    gl.uniform3fv(u.base, v.base)
+    gl.uniform3fv(u.ramp, v.ramp.flat())
+    gl.uniform2fv(u.center, v.center)
+    gl.uniform2fv(u.half, v.half)
+    gl.uniform1f(u.radius, v.radius)
+    gl.uniform2fv(u.rotation, v.rotation)
+    gl.uniform1f(u.spread, v.spread)
+    gl.uniform1i(u.layers, v.layers)
+    gl.uniform1f(u.warpAmount, v.warpAmount)
+    gl.uniform1f(u.warpScale, v.warpScale)
+    gl.uniform1ui(u.warpSeed, v.warpSeed)
+    gl.uniform2fv(u.warpShift, v.warpShift)
+    gl.uniform2fv(u.lightDir, v.lightDir)
+    gl.uniform1f(u.lightSoftness, v.lightSoftness)
+    gl.uniform1f(u.lightIntensity, v.lightIntensity)
+    gl.uniform1f(u.grainAmount, v.grainAmount)
+    gl.uniform1f(u.grainSize, v.grainSize)
+    gl.uniform1ui(u.grainSeed, v.grainSeed)
+    gl.uniform1ui(u.ditherSeed, v.ditherSeed)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+
   return {
+    maxSize: Math.min(
+      gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
+      gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number,
+    ),
     draw(v) {
-      const [width, height] = v.resolution
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width
-        canvas.height = height
-      }
-      gl.viewport(0, 0, width, height)
-      gl.uniform2f(u.resolution, width, height)
-      gl.uniform2f(u.offset, 0, 0)
-      gl.uniform3fv(u.base, v.base)
-      gl.uniform3fv(u.ramp, v.ramp.flat())
-      gl.uniform2fv(u.center, v.center)
-      gl.uniform2fv(u.half, v.half)
-      gl.uniform1f(u.radius, v.radius)
-      gl.uniform2fv(u.rotation, v.rotation)
-      gl.uniform1f(u.spread, v.spread)
-      gl.uniform1i(u.layers, v.layers)
-      gl.uniform1f(u.warpAmount, v.warpAmount)
-      gl.uniform1f(u.warpScale, v.warpScale)
-      gl.uniform1ui(u.warpSeed, v.warpSeed)
-      gl.uniform2fv(u.warpShift, v.warpShift)
-      gl.uniform2fv(u.lightDir, v.lightDir)
-      gl.uniform1f(u.lightSoftness, v.lightSoftness)
-      gl.uniform1f(u.lightIntensity, v.lightIntensity)
-      gl.uniform1f(u.grainAmount, v.grainAmount)
-      gl.uniform1f(u.grainSize, v.grainSize)
-      gl.uniform1ui(u.grainSeed, v.grainSeed)
-      gl.uniform1ui(u.ditherSeed, v.ditherSeed)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      drawRegion(v, 0, 0, v.resolution[0], v.resolution[1])
     },
+    drawRegion,
     dispose() {
       gl.deleteProgram(program)
     },

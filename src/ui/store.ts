@@ -11,6 +11,7 @@ import {
   type ShapePresetId,
 } from '../engine/recipe'
 import { seededRandom } from '../engine/seed'
+import { readRecipeFromHash } from '../engine/share'
 
 const brand = brands[defaultBrandId]
 
@@ -25,7 +26,33 @@ export function canvasBaseHex(recipe: Recipe): string {
   return brand.background[recipe.canvasBase === 'dark' ? 'dark' : 'light'].hex
 }
 
+/** The palette id to show for a recipe: a brand palette if the stops match, else 'custom'. */
+function paletteIdFor(recipe: Recipe): string {
+  const same = brandPalettes.find(
+    (p) => p.palette.stops.join() === recipe.palette.stops.join(),
+  )
+  return same?.id ?? 'custom'
+}
+
+/** A recipe from the link's hash, or a plain-language problem. Run once at startup. */
+function startFromLink(): { recipe: Recipe | null; notice: string | null } {
+  try {
+    return { recipe: readRecipeFromHash(window.location.hash), notice: null }
+  } catch (error) {
+    return {
+      recipe: null,
+      notice: `${error instanceof Error ? error.message : 'This link could not be read.'} Showing the default picture instead.`,
+    }
+  }
+}
+const start = startFromLink()
+
 interface HaloState {
+  /** A short message about the last link, file or export. */
+  notice: string | null
+  setNotice: (notice: string | null) => void
+  /** Replace the whole recipe (opened file or link). */
+  loadRecipe: (recipe: Recipe) => void
   recipe: Recipe
   /** Loop position (0 to 1) to hold the picture at. Null = follow the clock. For tests. */
   phase: number | null
@@ -44,8 +71,11 @@ interface HaloState {
 }
 
 export const useHaloStore = create<HaloState>((set, get) => ({
-  recipe: createDefaultRecipe(brandPalettes[0].palette),
-  paletteId: brandPalettes[0].id,
+  recipe: start.recipe ?? createDefaultRecipe(brandPalettes[0].palette),
+  paletteId: start.recipe ? paletteIdFor(start.recipe) : brandPalettes[0].id,
+  notice: start.notice,
+  setNotice: (notice) => set({ notice }),
+  loadRecipe: (recipe) => set({ recipe, paletteId: paletteIdFor(recipe) }),
   phase: null,
   setPhase: (phase) => set({ phase }),
   setCanvasPreset: (id) => get().update((r) => ({ ...r, canvas: canvasFor(id) })),

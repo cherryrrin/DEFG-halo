@@ -63,6 +63,12 @@ Halo's own interface (panel, controls, pages) is styled with the DEFG design sys
 - The interface Light/Dark switch is unrelated to the canvas base color.
 - `/#/styleguide` (temporary) shows every control in Light and Dark. Delete it when no longer needed.
 
+## Export and sharing
+
+- **Export** (Export section of the panel, code in `src/engine/export.ts`): PNG at a chosen long side (1280 to 10240 px, same format as the artboard). Anything over 2048 px is drawn in 2048 px tiles and stitched; a test checks tiled and whole renders are pixel-identical. Bigger sizes are the same picture drawn finer (grain size scales with the image). Looping WebM is recorded in real time with MediaRecorder, one loop long (Breathe or Drift only). "Download recipe" saves the recipe JSON and "Open recipe" loads it.
+- **Shareable link** (`src/engine/share.ts`): the whole recipe, deflated and base64url-encoded, goes in the URL hash as `#r=...` (nothing is uploaded). It is restored on load; a damaged link shows a plain-language note and the default picture. Hash routes `#/swatches` and `#/styleguide` are unaffected.
+- Planned later, not built: importing a palette from a project's token zip.
+
 ## Rules
 
 1. **Deterministic output.** Same seed + same recipe must always render identically. All randomness comes from the seed (use a seeded PRNG, never `Math.random()` or time-based values in the render path). A "recipe" is the full set of parameters: shape, colors, texture, seed. Keep it serializable so it can be saved and reloaded. Motion (Still, Breathe, Drift, plus loop length) is part of the recipe. The engine never reads a clock: it draws the recipe at a **loop position** (`phase`, 0 to 1) that the UI supplies, and phase 1 is the same frame as phase 0, so loops are seamless. Same recipe + same phase = same pixels.

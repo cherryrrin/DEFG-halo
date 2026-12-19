@@ -10,6 +10,7 @@ import {
 } from '../engine/recipe'
 import { Button, ColorField, Section, Select, Slider, Toggle } from './controls'
 import { brandPalettes, useHaloStore } from './store'
+import { ExportSection } from './ExportSection'
 import { ThemeToggle } from './ThemeToggle'
 import './panel.css'
 
@@ -258,6 +259,7 @@ export function Panel() {
         />
         <Button onClick={newSeed}>New seed</Button>
       </Section>
+      <ExportSection />
       <Section title="Interface">
         <ThemeToggle />
       </Section>

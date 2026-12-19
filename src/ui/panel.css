@@ -37,3 +37,20 @@
   display: flex;
   gap: var(--brand-scale-100);
 }
+.halo-note {
+  margin: 0;
+  font-size: var(--responsive-paragraph-xsm-font-size);
+  line-height: var(--responsive-paragraph-xsm-line-height);
+  color: var(--text-caption);
+}
+.halo-link {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--brand-scale-100);
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-sm);
+  background: var(--surface-page);
+  color: var(--text-body);
+  font-family: var(--font-mono);
+  font-size: var(--responsive-paragraph-xsm-font-size);
+}
