@@ -4,16 +4,13 @@ Internal studio tool that generates on-brand atmospheric "aura" gradients (color
 
 ## How it works
 
-A **base shape** generates a soft glowing gradient around and out of it. The shape is a single rounded box with these controls, all sliders:
+A recipe holds a list of up to 6 **shapes**. Each shape generates a soft glowing gradient around and out of it, and shapes are drawn in order (the last is on top). Every shape has a **type** and its own sliders:
 
-- width
-- height
-- corner roundness
-- rotation
-- position (x, y)
-- shape retention (0 = the glow rounds off as it fades, 1 = the glow keeps the shape's proportions and corners)
+- **Rounded box**: width, height, corner roundness. Circle and rectangle are **presets** of this one type (a circle is a square with full roundness; a rectangle is zero roundness). Don't build them as separate types.
+- **Ellipse**: width, height. **Capsule**: length, thickness. **Ring**: radius, thickness. **Arc**: radius, thickness, sweep angle. **Polygon**: 3 to 8 sides, size, roundness. **Blob**: size, irregularity (the lumps come from the recipe seed).
+- **Every type** also has position (x, y), rotation, shape retention (0 = the glow rounds off, 1 = the glow keeps the shape), spread, opacity and a palette color (the whole palette, or one stop).
 
-Circle and rectangle are **presets** of this one shape (a circle is a square with full roundness; a rectangle is zero roundness). Don't build them as separate shape types.
+Shape code is in `src/engine/shapes.ts` (types, limits, defaults, migration), the distance functions are in `src/engine/shaders/aura.frag` (`shapeDistance`). Recipes saved before there were several shapes (one `shape` plus a `spread`) still load: they become one rounded box.
 
 ## Stack
 

@@ -34,7 +34,7 @@ describe('export sizes', () => {
     const big = recipeAtSize(recipe, 1440, 2560)
     expect(big.grain.size).toBeCloseTo(recipe.grain.size * 2)
     expect(big.seed).toBe(recipe.seed)
-    expect(big.shape).toEqual(recipe.shape)
+    expect(big.shapes).toEqual(recipe.shapes)
   })
 })
 
@@ -70,9 +70,9 @@ describe('share link and recipe file', () => {
   })
 
   it('carries retention in the link', () => {
-    const kept = { ...recipe, shape: { ...recipe.shape, retention: 0.8 } }
+    const kept = { ...recipe, shapes: [{ ...recipe.shapes[0], retention: 0.8 }] }
     const link = buildRecipeLink('http://localhost/', kept)
-    expect(readRecipeFromHash(new URL(link).hash)?.shape.retention).toBe(0.8)
+    expect(readRecipeFromHash(new URL(link).hash)?.shapes[0].retention).toBe(0.8)
   })
 
   it('stays reasonably short', () => {

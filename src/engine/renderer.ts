@@ -1,4 +1,5 @@
 import type { AuraUniforms } from './compile'
+import { MAX_SHAPES } from './shapes'
 import fragmentSource from './shaders/aura.frag?raw'
 
 const vertexSource = `#version 300 es
@@ -62,13 +63,14 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     resolution: loc('uResolution'),
     offset: loc('uOffset'),
     base: loc('uBase'),
+    count: loc('uShapeCount'),
+    a: loc('uShapeA[0]'),
+    b: loc('uShapeB[0]'),
+    c: loc('uShapeC[0]'),
+    d: loc('uShapeD[0]'),
     ramp: loc('uRamp[0]'),
-    center: loc('uCenter'),
-    half: loc('uHalf'),
-    radius: loc('uRadius'),
-    retention: loc('uRetention'),
-    rotation: loc('uRotation'),
-    spread: loc('uSpread'),
+    lightCenter: loc('uLightCenter'),
+    lightReach: loc('uLightReach'),
     layers: loc('uLayers'),
     warpAmount: loc('uWarpAmount'),
     warpScale: loc('uWarpScale'),
@@ -82,6 +84,13 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     grainSeed: loc('uGrainSeed'),
     ditherSeed: loc('uDitherSeed'),
   }
+
+  // Flat buffers for the shape arrays (unused slots stay zero).
+  const bufA = new Float32Array(MAX_SHAPES * 4)
+  const bufB = new Float32Array(MAX_SHAPES * 4)
+  const bufC = new Float32Array(MAX_SHAPES * 4)
+  const bufD = new Float32Array(MAX_SHAPES * 4)
+  const bufRamp = new Float32Array(MAX_SHAPES * 16 * 3)
 
   const drawRegion = (
     v: AuraUniforms,
@@ -98,13 +107,29 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     gl.uniform2f(u.resolution, v.resolution[0], v.resolution[1])
     gl.uniform2f(u.offset, x, y)
     gl.uniform3fv(u.base, v.base)
-    gl.uniform3fv(u.ramp, v.ramp.flat())
-    gl.uniform2fv(u.center, v.center)
-    gl.uniform2fv(u.half, v.half)
-    gl.uniform1f(u.radius, v.radius)
-    gl.uniform1f(u.retention, v.retention)
-    gl.uniform2fv(u.rotation, v.rotation)
-    gl.uniform1f(u.spread, v.spread)
+    bufA.fill(0)
+    bufB.fill(0)
+    bufC.fill(0)
+    bufD.fill(0)
+    bufRamp.fill(0)
+    v.shapes.slice(0, MAX_SHAPES).forEach((shape, i) => {
+      bufA.set(
+        [shape.center[0], shape.center[1], shape.rotation[0], shape.rotation[1]],
+        i * 4,
+      )
+      bufB.set(shape.params, i * 4)
+      bufC.set([shape.type, shape.retention, shape.spread, shape.opacity], i * 4)
+      bufD.set(shape.extra, i * 4)
+      bufRamp.set(shape.ramp.flat(), i * 16 * 3)
+    })
+    gl.uniform1i(u.count, Math.min(v.shapes.length, MAX_SHAPES))
+    gl.uniform4fv(u.a, bufA)
+    gl.uniform4fv(u.b, bufB)
+    gl.uniform4fv(u.c, bufC)
+    gl.uniform4fv(u.d, bufD)
+    gl.uniform3fv(u.ramp, bufRamp)
+    gl.uniform2fv(u.lightCenter, v.lightCenter)
+    gl.uniform1f(u.lightReach, v.lightReach)
     gl.uniform1i(u.layers, v.layers)
     gl.uniform1f(u.warpAmount, v.warpAmount)
     gl.uniform1f(u.warpScale, v.warpScale)

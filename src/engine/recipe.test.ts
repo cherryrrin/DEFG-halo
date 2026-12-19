@@ -27,12 +27,12 @@ describe('recipe', () => {
       ...recipe,
       layers: 99,
       warp: -3,
-      shape: { ...recipe.shape, x: 5, rotation: 900 },
+      shapes: [{ ...recipe.shapes[0], x: 5, rotation: 900 }],
     })
     expect(wild.layers).toBe(6)
     expect(wild.warp).toBe(0)
-    expect(wild.shape.x).toBe(1)
-    expect(wild.shape.rotation).toBe(180)
+    expect(wild.shapes[0].x).toBe(1)
+    expect(wild.shapes[0].rotation).toBe(180)
   })
 
   it('rejects files that are not recipes', () => {
@@ -41,10 +41,10 @@ describe('recipe', () => {
   })
 
   it('circle and rectangle are presets of the one shape', () => {
-    expect(applyShapePreset(recipe.shape, 'circle').roundness).toBe(1)
-    const rect = applyShapePreset(recipe.shape, 'rectangle')
+    expect(applyShapePreset(recipe.shapes[0], 'circle').roundness).toBe(1)
+    const rect = applyShapePreset(recipe.shapes[0], 'rectangle')
     expect(rect.roundness).toBe(0)
-    expect(rect.x).toBe(recipe.shape.x)
+    expect(rect.x).toBe(recipe.shapes[0].x)
     expect(Object.keys(SHAPE_PRESETS)).toEqual(['circle', 'rectangle'])
   })
 })
@@ -70,13 +70,14 @@ describe('compileRecipe', () => {
   it('sizes the shape from the shorter side, so a circle stays a circle', () => {
     const wide = compileRecipe(recipe, '#000000')
     const tall = compileRecipe({ ...recipe, canvas: canvasFor('story') }, '#000000')
-    expect(wide.half[0]).toBeCloseTo(wide.half[1])
-    expect(tall.half).toEqual(wide.half)
-    expect(wide.radius).toBeCloseTo(wide.half[0])
+    const [hx, hy, corner] = wide.shapes[0].params
+    expect(hx).toBeCloseTo(hy)
+    expect(tall.shapes[0].params).toEqual(wide.shapes[0].params)
+    expect(corner).toBeCloseTo(hx)
   })
 
   it('samples the palette into a 16 color ramp', () => {
-    expect(compileRecipe(recipe, '#000000').ramp).toHaveLength(16)
+    expect(compileRecipe(recipe, '#000000').shapes[0].ramp).toHaveLength(16)
   })
 })
 
@@ -137,7 +138,7 @@ describe('motion', () => {
       expect(compileRecipe(r, '#000000', 1)).toEqual(compileRecipe(r, '#000000', 0))
       const near = compileRecipe(r, '#000000', 0.9999)
       const start = compileRecipe(r, '#000000', 0)
-      expect(near.spread).toBeCloseTo(start.spread, 1)
+      expect(near.shapes[0].spread).toBeCloseTo(start.shapes[0].spread, 1)
       expect(near.warpShift[0]).toBeCloseTo(start.warpShift[0], 0)
     },
   )
@@ -150,7 +151,7 @@ describe('motion', () => {
 
   it('Breathe grows and shrinks the glow, Drift slides the wobble', () => {
     const spreads = [0, 0.25, 0.5, 0.75].map(
-      (p) => compileRecipe(breathe, '#000000', p).spread,
+      (p) => compileRecipe(breathe, '#000000', p).shapes[0].spread,
     )
     expect(Math.max(...spreads)).toBeGreaterThan(Math.min(...spreads))
     expect(compileRecipe(drift, '#000000', 0.25).warpShift).not.toEqual(
@@ -169,24 +170,47 @@ describe('motion', () => {
   })
 })
 
-describe('retention', () => {
+describe('retention and older recipes', () => {
+  /** A recipe file as saved before there were several shapes (one `shape`, one `spread`). */
+  const legacy = () => {
+    const data = JSON.parse(serializeRecipe(recipe))
+    const { x, y, width, height, roundness, rotation } = data.shapes[0]
+    data.shape = { x, y, width, height, roundness, rotation }
+    data.spread = data.shapes[0].spread
+    delete data.shapes
+    return data
+  }
+
   it('defaults to 0 and loads old recipes without it as 0', () => {
-    expect(recipe.shape.retention).toBe(0)
-    const old = JSON.parse(serializeRecipe(recipe))
-    delete old.shape.retention
-    const loaded = parseRecipe(JSON.stringify(old))
-    expect(loaded.shape.retention).toBe(0)
+    expect(recipe.shapes[0].retention).toBe(0)
+    const loaded = parseRecipe(JSON.stringify(legacy()))
+    expect(loaded.shapes[0].retention).toBe(0)
     expect(compileRecipe(loaded, '#000000')).toEqual(compileRecipe(recipe, '#000000'))
   })
 
+  it('loads recipes from before several shapes as one rounded box, drawn the same', () => {
+    const data = legacy()
+    data.shape.retention = 0.4
+    data.spread = 0.33
+    const loaded = parseRecipe(JSON.stringify(data))
+    expect(loaded.shapes).toHaveLength(1)
+    expect(loaded.shapes[0]).toMatchObject({
+      type: 'box',
+      retention: 0.4,
+      spread: 0.33,
+      opacity: 1,
+      color: null,
+    })
+    expect('shape' in loaded).toBe(false)
+    expect('spread' in loaded).toBe(false)
+  })
+
   it('is kept in the recipe file, clamped to 0..1, and reaches the shader', () => {
-    const kept = { ...recipe, shape: { ...recipe.shape, retention: 0.65 } }
-    expect(parseRecipe(serializeRecipe(kept)).shape.retention).toBe(0.65)
-    expect(compileRecipe(kept, '#000000').retention).toBe(0.65)
-    expect(
-      clampRecipe({ ...recipe, shape: { ...recipe.shape, retention: 7 } }).shape
-        .retention,
-    ).toBe(1)
+    const kept = { ...recipe, shapes: [{ ...recipe.shapes[0], retention: 0.65 }] }
+    expect(parseRecipe(serializeRecipe(kept)).shapes[0].retention).toBe(0.65)
+    expect(compileRecipe(kept, '#000000').shapes[0].retention).toBe(0.65)
+    const wild = { ...recipe, shapes: [{ ...recipe.shapes[0], retention: 7 }] }
+    expect(clampRecipe(wild).shapes[0].retention).toBe(1)
   })
 })
 
@@ -206,28 +230,29 @@ describe('motion strength', () => {
   })
 
   it('more strength means more movement', () => {
-    const swing = (s: number) => at('breathe', s, 0.5).spread - at('breathe', s, 0).spread
+    const swing = (s: number) =>
+      at('breathe', s, 0.5).shapes[0].spread - at('breathe', s, 0).shapes[0].spread
     expect(swing(1)).toBeGreaterThan(swing(0.5))
     expect(swing(0.5)).toBeGreaterThan(swing(0.1))
     const travel = (s: number) =>
-      Math.abs(at('drift', s, 0.25).center[0] - still.center[0])
+      Math.abs(at('drift', s, 0.25).shapes[0].center[0] - still.shapes[0].center[0])
     expect(travel(1)).toBeGreaterThan(travel(0.5))
   })
 
   it('is obvious at the default: the glow changes size by well over a third', () => {
-    const big = at('breathe', 0.6, 0.5).spread
-    const small = at('breathe', 0.6, 0).spread
+    const big = at('breathe', 0.6, 0.5).shapes[0].spread
+    const small = at('breathe', 0.6, 0).shapes[0].spread
     expect(big / small).toBeGreaterThan(1.4)
     // Drift carries the shape more than a tenth of the artboard's shorter side.
-    expect(Math.abs(at('drift', 0.6, 0.25).center[0] - still.center[0])).toBeGreaterThan(
-      72,
-    )
+    expect(
+      Math.abs(at('drift', 0.6, 0.25).shapes[0].center[0] - still.shapes[0].center[0]),
+    ).toBeGreaterThan(72)
   })
 
   it('Breathe stays in place and Drift keeps its size: the two are different moves', () => {
-    expect(at('breathe', 1, 0.3).center).toEqual(still.center)
-    expect(at('drift', 1, 0.3).half).toEqual(still.half)
-    expect(at('drift', 1, 0).center).toEqual(still.center) // Drift starts from the Still picture
+    expect(at('breathe', 1, 0.3).shapes[0].center).toEqual(still.shapes[0].center)
+    expect(at('drift', 1, 0.3).shapes[0].params).toEqual(still.shapes[0].params)
+    expect(at('drift', 1, 0).shapes[0].center).toEqual(still.shapes[0].center) // Drift starts from the Still picture
   })
 
   it('old recipes without strength get the default, and it is saved', () => {

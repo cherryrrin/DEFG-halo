@@ -1,28 +1,19 @@
 import { PALETTE_VERSION, validatePalette } from './palette'
 import type { CanvasBase, Palette } from './palette'
+import {
+  clampShape,
+  createShape,
+  MAX_SHAPES,
+  shapeFromLegacy,
+  type ShapeLayer,
+} from './shapes'
+
+export * from './shapes'
 
 // The recipe is the whole picture: shape, colors, light, texture, seed. It is plain data
 // (serializable), and the renderer is a pure function of it.
 
 export const RECIPE_VERSION = 1
-
-export interface Shape {
-  /** Center, 0 to 1 across the artboard. */
-  x: number
-  y: number
-  /** Sizes are fractions of the artboard's shorter side. */
-  width: number
-  height: number
-  /** 0 = sharp corners, 1 = fully round (a circle when width equals height). */
-  roundness: number
-  /** Degrees. */
-  rotation: number
-  /**
-   * How well the glow keeps the shape as it fades. 0 = the glow rounds off into a blob,
-   * 1 = its contours stay scaled copies of the shape (same proportions and corners).
-   */
-  retention: number
-}
 
 export interface Light {
   /** Degrees: the direction the light comes from (0 = right, 90 = top). */
@@ -97,9 +88,8 @@ export interface Recipe {
   canvas: Canvas
   canvasBase: CanvasBase
   palette: Palette
-  shape: Shape
-  /** How far the glow reaches past the shape, as a fraction of the shorter side. */
-  spread: number
+  /** 1 to 6 shapes, drawn in order (the last one is on top). */
+  shapes: ShapeLayer[]
   /** Stacked halos: 1 = just the glow, more = wider, fainter rings of it. */
   layers: number
   /** 0 to 1: how much the edges wobble. */
@@ -109,29 +99,9 @@ export interface Recipe {
   motion: Motion
 }
 
-/** Circle and rectangle are presets of the one shape: they only set sliders. */
-export const SHAPE_PRESETS = {
-  circle: { width: 0.4, height: 0.4, roundness: 1, rotation: 0 },
-  rectangle: { width: 0.6, height: 0.4, roundness: 0, rotation: 0 },
-} as const satisfies Record<string, Partial<Shape>>
-
-export type ShapePresetId = keyof typeof SHAPE_PRESETS
-
-export function applyShapePreset(shape: Shape, id: ShapePresetId): Shape {
-  return { ...shape, ...SHAPE_PRESETS[id] }
-}
-
 /** Slider limits, shared by the interface and by validation. */
 export const LIMITS = {
   seed: [0, 999999],
-  x: [0, 1],
-  y: [0, 1],
-  width: [0.05, 1.5],
-  height: [0.05, 1.5],
-  roundness: [0, 1],
-  rotation: [-180, 180],
-  retention: [0, 1],
-  spread: [0.02, 1.5],
   layers: [1, 6],
   warp: [0, 1],
   lightAngle: [-180, 180],
@@ -151,7 +121,8 @@ function clamp(value: number, [min, max]: readonly [number, number]): number {
 
 /** Pull every number into its allowed range. Never changes a valid recipe. */
 export function clampRecipe(recipe: Recipe): Recipe {
-  const { shape, light, grain } = recipe
+  const { light, grain } = recipe
+  const shapes = recipe.shapes.slice(0, MAX_SHAPES).map(clampShape)
   return {
     ...recipe,
     seed: Math.round(clamp(recipe.seed, LIMITS.seed)),
@@ -160,17 +131,7 @@ export function clampRecipe(recipe: Recipe): Recipe {
       width: Math.round(clamp(recipe.canvas.width, LIMITS.canvasSide)),
       height: Math.round(clamp(recipe.canvas.height, LIMITS.canvasSide)),
     },
-    shape: {
-      x: clamp(shape.x, LIMITS.x),
-      y: clamp(shape.y, LIMITS.y),
-      width: clamp(shape.width, LIMITS.width),
-      height: clamp(shape.height, LIMITS.height),
-      roundness: clamp(shape.roundness, LIMITS.roundness),
-      rotation: clamp(shape.rotation, LIMITS.rotation),
-      // Recipes saved before retention existed load as 0 (the old round glow).
-      retention: clamp(shape.retention ?? 0, LIMITS.retention),
-    },
-    spread: clamp(recipe.spread, LIMITS.spread),
+    shapes: shapes.length > 0 ? shapes : [createShape()],
     layers: Math.round(clamp(recipe.layers, LIMITS.layers)),
     warp: clamp(recipe.warp, LIMITS.warp),
     light: {
@@ -200,8 +161,7 @@ export function createDefaultRecipe(palette: Palette): Recipe {
     canvas: canvasFor('hero'),
     canvasBase: 'dark',
     palette,
-    shape: { x: 0.5, y: 0.5, retention: 0, ...SHAPE_PRESETS.circle },
-    spread: 0.5,
+    shapes: [createShape('box')],
     layers: 3,
     warp: 0.3,
     light: { angle: 135, softness: 0.5, intensity: 0.4 },
@@ -232,13 +192,6 @@ export function parseRecipe(text: string): Recipe {
     r.seed,
     r.canvas?.width,
     r.canvas?.height,
-    r.shape?.x,
-    r.shape?.y,
-    r.shape?.width,
-    r.shape?.height,
-    r.shape?.roundness,
-    r.shape?.rotation,
-    r.spread,
     r.layers,
     r.warp,
     r.light?.angle,
@@ -250,6 +203,25 @@ export function parseRecipe(text: string): Recipe {
   if (numbers.some((n) => typeof n !== 'number')) {
     throw new RecipeError('This recipe is missing some numbers.')
   }
+  // Recipes from before there were several shapes have one `shape` and one `spread`.
+  const legacy = r.shapes === undefined
+  const old = (data as { shape?: Record<string, unknown>; spread?: unknown }) ?? {}
+  if (legacy) {
+    const fields = ['x', 'y', 'width', 'height', 'roundness', 'rotation']
+    if (
+      !old.shape ||
+      fields.some((f) => typeof old.shape?.[f] !== 'number') ||
+      typeof old.spread !== 'number'
+    ) {
+      throw new RecipeError('This recipe is missing some numbers.')
+    }
+  } else if (
+    !Array.isArray(r.shapes) ||
+    r.shapes.length < 1 ||
+    r.shapes.length > MAX_SHAPES
+  ) {
+    throw new RecipeError(`A recipe needs 1 to ${MAX_SHAPES} shapes.`)
+  }
   if (r.canvasBase !== 'dark' && r.canvasBase !== 'light') {
     throw new RecipeError('The canvas base must be "dark" or "light".')
   }
@@ -259,8 +231,15 @@ export function parseRecipe(text: string): Recipe {
   }
   const width = r.canvas!.width
   const height = r.canvas!.height
+  const shapes: ShapeLayer[] = legacy
+    ? [shapeFromLegacy(old.shape as Partial<ShapeLayer>, old.spread as number)]
+    : (r.shapes as Partial<ShapeLayer>[]).map(clampShape)
+  const rest = { ...(r as Recipe & { shape?: unknown; spread?: unknown }) }
+  delete rest.shape
+  delete rest.spread
   return clampRecipe({
-    ...(r as Recipe),
+    ...rest,
+    shapes,
     canvas: { preset: presetForSize(width, height), width, height },
     motion: {
       mode,

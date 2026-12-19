@@ -12,7 +12,16 @@ async function pixels(page: Page): Promise<string> {
 
 async function set(page: Page, patch: Record<string, unknown>) {
   await page.evaluate((p) => {
-    ;(window as any).haloStore.getState().update((r: object) => ({ ...r, ...p }))
+    const { shape, spread, ...rest } = p as any
+    ;(window as any).haloStore.getState().update((r: any) => ({
+      ...r,
+      ...rest,
+      shapes: r.shapes.map((s: any, i: number) =>
+        i === 0
+          ? { ...s, ...(shape ?? {}), ...(spread === undefined ? {} : { spread }) }
+          : s,
+      ),
+    }))
   }, patch)
 }
 

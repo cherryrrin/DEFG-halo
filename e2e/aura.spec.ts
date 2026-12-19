@@ -7,7 +7,17 @@ import { expect, test, type Page } from '@playwright/test'
 async function setRecipe(page: Page, patch: Record<string, unknown>) {
   await page.evaluate((p) => {
     const store = (window as any).haloStore
-    store.getState().update((r: object) => ({ ...r, ...p }))
+    // The old tests describe one shape with `shape` and `spread`: apply them to shape 1.
+    const { shape, spread, ...rest } = p as any
+    store.getState().update((r: any) => ({
+      ...r,
+      ...rest,
+      shapes: r.shapes.map((s: any, i: number) =>
+        i === 0
+          ? { ...s, ...(shape ?? {}), ...(spread === undefined ? {} : { spread }) }
+          : s,
+      ),
+    }))
   }, patch)
 }
 

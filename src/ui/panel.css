@@ -153,3 +153,34 @@
   opacity: 0.35;
   cursor: default;
 }
+
+/* ---------- shape list ---------- */
+.halo-shapes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-50);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.halo-shape-row {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--brand-scale-100) var(--brand-scale-200);
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-sm);
+  background: var(--surface-page);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--responsive-paragraph-sm-font-size);
+  text-align: left;
+  cursor: pointer;
+}
+.halo-shape-row[aria-pressed='true'] {
+  border-color: var(--border-focus);
+  background: var(--surface-default-grey-light);
+  font-weight: var(--font-weight-bold);
+}
+.halo-row > .ctl-button {
+  flex: 1;
+}

@@ -3,6 +3,11 @@ import { brands, defaultBrandId } from '../brands'
 import { addStop, createPalette, removeStop, setStop } from '../engine/palette'
 import {
   applyShapePreset,
+  changeShapeType,
+  createShape,
+  MAX_SHAPES,
+  type ShapeLayer,
+  type ShapeType,
   canvasFor,
   type CanvasPresetId,
   clampRecipe,
@@ -62,6 +67,17 @@ interface HaloState {
   paletteId: string
   /** Replace the recipe with a changed copy; numbers are kept in range. */
   update: (change: (recipe: Recipe) => Recipe) => void
+  /** Which shape in the list the panel is editing. */
+  selectedShape: number
+  selectShape: (index: number) => void
+  /** Change one shape. */
+  updateShape: (index: number, patch: Partial<ShapeLayer>) => void
+  addShape: (type?: ShapeType) => void
+  removeShape: (index: number) => void
+  duplicateShape: (index: number) => void
+  /** Move a shape earlier (down in the picture) or later (on top). */
+  moveShape: (index: number, delta: -1 | 1) => void
+  /** Circle and Rectangle: set the selected shape's sliders. */
   applyPreset: (id: ShapePresetId) => void
   choosePalette: (id: string) => void
   editStop: (index: number, hex: string) => void
@@ -77,13 +93,97 @@ export const useHaloStore = create<HaloState>((set, get) => ({
   paletteId: start.recipe ? paletteIdFor(start.recipe) : brandPalettes[0].id,
   notice: start.notice,
   setNotice: (notice) => set({ notice }),
-  loadRecipe: (recipe) => set({ recipe, paletteId: paletteIdFor(recipe) }),
+  loadRecipe: (recipe) =>
+    set({ recipe, paletteId: paletteIdFor(recipe), selectedShape: 0 }),
   phase: null,
   setPhase: (phase) => set({ phase }),
   setCanvasPreset: (id) => get().update((r) => ({ ...r, canvas: canvasFor(id) })),
   update: (change) => set({ recipe: clampRecipe(change(get().recipe)) }),
-  applyPreset: (id) =>
-    get().update((r) => ({ ...r, shape: applyShapePreset(r.shape, id) })),
+  selectedShape: 0,
+  selectShape: (index) => set({ selectedShape: index }),
+  updateShape: (index, patch) =>
+    get().update((r) => ({
+      ...r,
+      shapes: r.shapes.map((shape, i) => {
+        if (i !== index) return shape
+        // Changing the type also resets the few sliders that mean different things per type.
+        const { type, ...rest } = patch
+        return type && type !== shape.type
+          ? changeShapeType(shape, type, rest)
+          : { ...shape, ...patch }
+      }),
+    })),
+  addShape: (type = 'ellipse') => {
+    const count = get().recipe.shapes.length
+    if (count >= MAX_SHAPES) return
+    // New shapes land in different spots so they don't hide each other.
+    const spots = [
+      [0.32, 0.55],
+      [0.68, 0.45],
+      [0.4, 0.3],
+      [0.6, 0.7],
+      [0.5, 0.5],
+    ]
+    const [x, y] = spots[(count - 1) % spots.length]
+    get().update((r) => ({
+      ...r,
+      shapes: [
+        ...r.shapes,
+        createShape(type, {
+          x,
+          y,
+          width: 0.3,
+          height: 0.3,
+          size: 0.3,
+          radius: 0.18,
+          length: 0.5,
+          spread: 0.4,
+        }),
+      ],
+    }))
+    set({ selectedShape: count })
+  },
+  removeShape: (index) => {
+    if (get().recipe.shapes.length <= 1) return
+    get().update((r) => ({ ...r, shapes: r.shapes.filter((_, i) => i !== index) }))
+    set({
+      selectedShape: Math.max(
+        0,
+        Math.min(get().selectedShape, get().recipe.shapes.length - 1),
+      ),
+    })
+  },
+  duplicateShape: (index) => {
+    const { shapes } = get().recipe
+    if (shapes.length >= MAX_SHAPES) return
+    const copy = {
+      ...shapes[index],
+      x: shapes[index].x + 0.06,
+      y: shapes[index].y + 0.06,
+    }
+    get().update((r) => ({
+      ...r,
+      shapes: [...r.shapes.slice(0, index + 1), copy, ...r.shapes.slice(index + 1)],
+    }))
+    set({ selectedShape: index + 1 })
+  },
+  moveShape: (index, delta) => {
+    const to = index + delta
+    const shapes = [...get().recipe.shapes]
+    if (to < 0 || to >= shapes.length) return
+    ;[shapes[index], shapes[to]] = [shapes[to], shapes[index]]
+    get().update((r) => ({ ...r, shapes }))
+    set({ selectedShape: to })
+  },
+  applyPreset: (id) => {
+    const index = Math.min(get().selectedShape, get().recipe.shapes.length - 1)
+    get().update((r) => ({
+      ...r,
+      shapes: r.shapes.map((shape, i) =>
+        i === index ? applyShapePreset(shape, id) : shape,
+      ),
+    }))
+  },
   choosePalette: (id) => {
     const found = brandPalettes.find((p) => p.id === id)
     if (!found) return

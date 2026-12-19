@@ -2,6 +2,14 @@ import { MAX_STOPS, MIN_STOPS } from '../engine/color'
 import {
   CANVAS_PRESETS,
   LIMITS,
+  SHAPE_CONTROLS,
+  SHAPE_CONTROL_LABELS,
+  SHAPE_LIMITS,
+  SHAPE_TYPES,
+  SHAPE_STEPS,
+  MAX_SHAPES,
+  type ShapeKey,
+  type ShapeType,
   LOOP_DURATIONS,
   MOTION_MODES,
   type CanvasPresetId,
@@ -18,16 +26,41 @@ import './panel.css'
 const pct = (v: number) => `${Math.round(v * 100)}%`
 const deg = (v: number) => `${Math.round(v)}°`
 
+const WHOLE: ShapeKey[] = ['sides']
+const DEGREES: ShapeKey[] = ['rotation', 'sweep']
+
+/** A slider for one number of the selected shape. */
+function ShapeSlider({ name }: { name: ShapeKey }) {
+  const selectedShape = useHaloStore((s) => s.selectedShape)
+  const shapes = useHaloStore((s) => s.recipe.shapes)
+  const index = Math.min(selectedShape, shapes.length - 1)
+  const [min, max] = SHAPE_LIMITS[name]
+  return (
+    <Slider
+      label={SHAPE_CONTROL_LABELS[name]}
+      value={shapes[index][name]}
+      onChange={(v) => useHaloStore.getState().updateShape(index, { [name]: v })}
+      min={min}
+      max={max}
+      step={SHAPE_STEPS[name] ?? 0.01}
+      format={WHOLE.includes(name) ? String : DEGREES.includes(name) ? deg : pct}
+    />
+  )
+}
+
 /** Halo's control panel, built from the themed controls. */
 export function Panel() {
   const recipe = useHaloStore((s) => s.recipe)
   const paletteId = useHaloStore((s) => s.paletteId)
+  const selectedShape = useHaloStore((s) => s.selectedShape)
   const { update, applyPreset, choosePalette, editStop, newSeed, setCanvasPreset } =
+    useHaloStore.getState()
+  const { selectShape, updateShape, addShape, removeShape, duplicateShape, moveShape } =
     useHaloStore.getState()
   const { addPaletteStop, removePaletteStop } = useHaloStore.getState()
 
-  const shape = (key: keyof Recipe['shape']) => (value: number) =>
-    update((r) => ({ ...r, shape: { ...r.shape, [key]: value } }))
+  const index = Math.min(selectedShape, recipe.shapes.length - 1)
+  const shape = recipe.shapes[index]
   const light = (key: keyof Recipe['light']) => (value: number) =>
     update((r) => ({ ...r, light: { ...r.light, [key]: value } }))
   const grain = (key: keyof Recipe['grain']) => (value: number) =>
@@ -98,87 +131,89 @@ export function Panel() {
           format={pct}
         />
       </Section>
-      <Section title="Shape">
+      <Section title="Shapes">
+        <ol className="halo-shapes" data-testid="halo-shapes">
+          {recipe.shapes.map((item, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                className="halo-shape-row"
+                aria-pressed={i === index}
+                onClick={() => selectShape(i)}
+              >
+                {i + 1}. {SHAPE_TYPES.find((t) => t.id === item.type)?.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="halo-row">
+          <Button
+            disabled={recipe.shapes.length >= MAX_SHAPES}
+            onClick={() => addShape()}
+          >
+            Add shape
+          </Button>
+          <Button
+            disabled={recipe.shapes.length >= MAX_SHAPES}
+            onClick={() => duplicateShape(index)}
+          >
+            Duplicate
+          </Button>
+          <Button disabled={recipe.shapes.length <= 1} onClick={() => removeShape(index)}>
+            Remove
+          </Button>
+        </div>
+        <div className="halo-row">
+          <Button disabled={index === 0} onClick={() => moveShape(index, -1)}>
+            Move down
+          </Button>
+          <Button
+            disabled={index === recipe.shapes.length - 1}
+            onClick={() => moveShape(index, 1)}
+          >
+            Move up
+          </Button>
+        </div>
+        <Select
+          label="Shape type"
+          value={shape.type}
+          onChange={(type) => updateShape(index, { type: type as ShapeType })}
+          options={SHAPE_TYPES.map((t) => ({ value: t.id, label: t.label }))}
+        />
         <div className="halo-row">
           <Button onClick={() => applyPreset('circle')}>Circle</Button>
           <Button onClick={() => applyPreset('rectangle')}>Rectangle</Button>
         </div>
-        <Slider
-          label="Width"
-          value={recipe.shape.width}
-          onChange={shape('width')}
-          min={LIMITS.width[0]}
-          max={LIMITS.width[1]}
-          step={0.01}
-          format={pct}
-        />
-        <Slider
-          label="Height"
-          value={recipe.shape.height}
-          onChange={shape('height')}
-          min={LIMITS.height[0]}
-          max={LIMITS.height[1]}
-          step={0.01}
-          format={pct}
-        />
-        <Slider
-          label="Corner roundness"
-          value={recipe.shape.roundness}
-          onChange={shape('roundness')}
-          min={0}
-          max={1}
-          step={0.01}
-          format={pct}
-        />
-        <Slider
-          label="Shape retention"
-          value={recipe.shape.retention}
-          onChange={shape('retention')}
-          min={0}
-          max={1}
-          step={0.01}
-          format={pct}
-        />
-        <Slider
-          label="Rotation"
-          value={recipe.shape.rotation}
-          onChange={shape('rotation')}
-          min={-180}
-          max={180}
-          step={1}
-          format={deg}
-        />
-        <Slider
-          label="Position X"
-          value={recipe.shape.x}
-          onChange={shape('x')}
-          min={0}
-          max={1}
-          step={0.01}
-          format={pct}
-        />
-        <Slider
-          label="Position Y"
-          value={recipe.shape.y}
-          onChange={shape('y')}
-          min={0}
-          max={1}
-          step={0.01}
-          format={pct}
+        {SHAPE_CONTROLS[shape.type].map((key) => (
+          <ShapeSlider key={`${index}-${key}`} name={key} />
+        ))}
+        {(['x', 'y', 'rotation', 'retention', 'spread', 'opacity'] as ShapeKey[]).map(
+          (key) => (
+            <ShapeSlider key={`${index}-${key}`} name={key} />
+          ),
+        )}
+        <Select
+          label="Shape color"
+          value={
+            shape.color === null || shape.color >= stops.length
+              ? 'palette'
+              : String(shape.color)
+          }
+          onChange={(v) =>
+            updateShape(index, { color: v === 'palette' ? null : Number(v) })
+          }
+          options={[
+            { value: 'palette', label: 'Whole palette' },
+            ...stops.map((hex, i) => ({
+              value: String(i),
+              label: `Stop ${i + 1} (${hex})`,
+            })),
+          ]}
         />
       </Section>
       <Section title="Aura">
         <Slider
-          label="Spread"
-          value={recipe.spread}
-          onChange={(v) => update((r) => ({ ...r, spread: v }))}
-          min={LIMITS.spread[0]}
-          max={LIMITS.spread[1]}
-          step={0.01}
-          format={pct}
-        />
-        <Slider
-          label="Layers"
+          label="Halo layers"
           value={recipe.layers}
           onChange={(v) => update((r) => ({ ...r, layers: v }))}
           min={1}
