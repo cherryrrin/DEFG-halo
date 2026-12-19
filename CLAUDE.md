@@ -25,7 +25,9 @@ Circle and rectangle are **presets** of this one shape (a circle is a square wit
 ## Layout
 
 - `/src/engine`: shader code and rendering logic (GLSL, WebGL2 setup, color blending, seeded randomness). No React in here.
-- `/src/ui`: React components, controls, panels. No shader code in here.
+- `/src/ui`: React components, controls, panels. No shader code in here. Reusable controls (Slider, Toggle, Select, Section, ColorField, Button) are in `/src/ui/controls`, built on Radix UI primitives.
+- `/src/theme`: Halo's own interface theme (CSS custom properties generated from the DEFG tokens, fonts, Light/Dark). Not used for gradient colors.
+- `/public/fonts`: The Future and The Future Mono font files, served at `/fonts/...`.
 - `/src/brands`: one generated JSON file per brand (plus the loader and types). Default colors come from here. Halo reads brands from this folder only.
 - `/tokens/figma/<brand>`: the Figma export for that brand (zips) plus its `mapping.json`. This is the source of truth.
 - `/scripts`: the token importer (and its tests). Not part of the app.
@@ -50,11 +52,22 @@ To add another brand: make `/tokens/figma/<brand>/` with the four zips and a `ma
 
 Check the colors by eye at `/#/swatches` in the dev server (all scales, base colors, text and palettes).
 
+## Interface theme
+
+Halo's own interface (panel, controls, pages) is styled with the DEFG design system. This is separate from gradient colors, which come from `/src/brands`. The same Figma export is the source of truth, and the generated CSS is **never edited by hand**.
+
+- `npm run import-theme` reads `/tokens/figma/defg` and writes `/src/theme/tokens.generated.css`. A test fails if the committed file differs from the generator's output.
+- The CSS keeps the three tiers: **Brand** (`--brand-*`, raw values) <- **Alias** (`--alias-*`, purpose names) <- **Mapped** (`--text-*`, `--icon-*`, `--surface-*`, `--border-*`, where each color is used). Light and Dark swap only the Mapped tier, selected by `data-theme="light|dark"` on `<html>`.
+- **Components may only use Mapped tokens for color.** Never use a raw color, and never a `--brand-*` or `--alias-*` color. Allowed outside Mapped: spacing `--brand-scale-*`, borders `--alias-border-width-*` and `--alias-border-radius-*`, fonts `--font-sans` / `--font-mono` / `--font-weight-*`, and type sizes `--responsive-*` (Desktop by default, Mobile under 768px). A test enforces this for everything in `/src/ui` and `theme.css`.
+- Hand-written theme code is `src/theme/theme.css` (font loading with fallbacks, weights, base styles, `.text-h1` ... `.text-lg` classes) and `src/theme/theme.ts` (Light/Dark: follows the OS until the user picks one, remembered in localStorage). A small script in `index.html` sets the theme before first paint.
+- The interface Light/Dark switch is unrelated to the canvas base color.
+- `/#/styleguide` (temporary) shows every control in Light and Dark. Delete it when no longer needed.
+
 ## Rules
 
 1. **Deterministic output.** Same seed + same recipe must always render identically. All randomness comes from the seed (use a seeded PRNG, never `Math.random()` or time-based values in the render path). A "recipe" is the full set of parameters: shape, colors, texture, seed. Keep it serializable so it can be saved and reloaded.
 2. **Brand colors first.** Default colors come from the brand JSON in `/src/brands`, which is generated from Figma (see Brand tokens). A custom color picker is a secondary mode, not the default. Don't hardcode brand colors in components or shaders, and don't read `/tokens` from the app.
-3. **No CMYK input.** Color input is screen-based only (brand tokens, hex, OKLCH). Don't add CMYK fields or conversions.
+3. **No CMYK input.** Color input is screen-based only (brand tokens, hex, RGB). Don't add CMYK fields or conversions.
 4. **Blend in OKLCH** via culori, so gradients stay smooth and don't go muddy.
 5. **Keep the boundary.** Shader code lives in `/src/engine`, UI lives in `/src/ui`. The UI talks to the engine through the recipe, not by reaching into GL state.
 
@@ -82,10 +95,10 @@ The user is a designer, not a developer.
 - Format: `npm run format` (writes) or `npm run format:check`
 - Production build: `npm run build`
 - Import brand tokens: `npm run import-tokens` (all brands) or `npm run import-tokens -- defg` (writes `src/brands/defg.json`)
+- Import the interface theme: `npm run import-theme` (writes `src/theme/tokens.generated.css`)
 
 Setup notes:
 
 - Node lives at `~/.nvm/versions/node/v26.15.1/bin` and is not on the shell's default path. Run `export PATH="$HOME/.nvm/versions/node/v26.15.1/bin:$PATH"` first in a fresh shell.
 - TypeScript is pinned to 6.0.x because typescript-eslint doesn't support 7 yet. Don't bump it until it does.
-- `@tweakpane/core` is installed on purpose: Tweakpane's type files need it but don't declare it.
 - The animated gradient and the "speed" slider are a scaffold placeholder. They are replaced by the real aura renderer and recipe store in build steps 3 and 4.

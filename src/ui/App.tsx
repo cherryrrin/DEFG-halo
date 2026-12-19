@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { GradientCanvas } from './GradientCanvas'
 import { Panel } from './Panel'
+import { Styleguide } from './Styleguide'
 import { Swatches } from './Swatches'
 
 function subscribe(onChange: () => void) {
@@ -11,8 +12,10 @@ function subscribe(onChange: () => void) {
 export function App() {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash)
 
-  // /#/swatches shows the imported brand colors; everything else is the editor.
+  // /#/swatches shows the imported brand colors, /#/styleguide every control (temporary);
+  // everything else is the editor.
   if (hash === '#/swatches') return <Swatches />
+  if (hash === '#/styleguide') return <Styleguide />
 
   return (
     <>
