@@ -52,9 +52,17 @@ The user is a designer, not a developer.
 
 ## Commands
 
-Fill in once the project is scaffolded:
-
-- Dev server: `npm run dev`
+- Dev server: `npm run dev` (http://localhost:5173)
 - Unit tests: `npm test`
-- Browser tests: `npx playwright test`
-- Type check: `npx tsc --noEmit`
+- Browser tests: `npm run test:e2e` (starts the dev server itself if it isn't running)
+- Type check: `npm run typecheck`
+- Lint: `npm run lint`
+- Format: `npm run format` (writes) or `npm run format:check`
+- Production build: `npm run build`
+
+Setup notes:
+
+- Node lives at `~/.nvm/versions/node/v26.15.1/bin` and is not on the shell's default path. Run `export PATH="$HOME/.nvm/versions/node/v26.15.1/bin:$PATH"` first in a fresh shell.
+- TypeScript is pinned to 6.0.x because typescript-eslint doesn't support 7 yet. Don't bump it until it does.
+- `@tweakpane/core` is installed on purpose: Tweakpane's type files need it but don't declare it.
+- The animated gradient and the "speed" slider are a scaffold placeholder. They are replaced by the real aura renderer and recipe store in build steps 3 and 4.
