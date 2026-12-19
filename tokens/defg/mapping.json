@@ -1,0 +1,27 @@
+{
+  "name": "DEFG",
+  "fullName": "Designed for Good",
+  "palettes": [
+    {
+      "id": "defg-red",
+      "name": "DEFG Red",
+      "base": "red/700",
+      "accent": "red/500",
+      "highlight": "red/200"
+    },
+    {
+      "id": "red-iris",
+      "name": "Red + Iris",
+      "base": "red/700",
+      "accent": "iris/500",
+      "highlight": "red/200"
+    },
+    {
+      "id": "cool",
+      "name": "Cool",
+      "base": "blue/700",
+      "accent": "iris/500",
+      "highlight": "blue/200"
+    }
+  ]
+}
