@@ -5,7 +5,7 @@ import { parseHex } from './hex'
 // smooth and don't go muddy. Pure functions: same input, same output, no randomness.
 
 export const MIN_STOPS = 2
-export const MAX_STOPS = 4
+export const MAX_STOPS = 5
 
 /** How many colors the shader gets to look up along the gradient. */
 export const RAMP_SAMPLES = 16

@@ -1,4 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
+import { MAX_STOPS } from '../engine/color'
 import { colorsForMode, groupColors, modesOf, uniqueHexes } from '../engine/import'
 import { autoPalette } from '../engine/import/roles'
 import { Button, Section, Select } from './controls'
@@ -49,9 +50,9 @@ export function ImportSection() {
       s.setMessage('Switch on at least two colors first.')
       return
     }
-    applyStops(s.selected.slice(0, 4), 'Imported')
+    applyStops(s.selected.slice(0, MAX_STOPS), 'Imported')
     s.setMessage(
-      `Applied ${Math.min(4, s.selected.length)} colors in your order.${s.selected.length > 4 ? ' A gradient holds up to 4, so the rest were left out.' : ''}`,
+      `Applied ${Math.min(MAX_STOPS, s.selected.length)} colors in your order.${s.selected.length > MAX_STOPS ? ` A gradient holds up to ${MAX_STOPS}, so the rest were left out.` : ''}`,
     )
   }
 

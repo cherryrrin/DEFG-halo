@@ -3,6 +3,8 @@ import { deriveStops } from './color'
 import {
   PaletteError,
   addStop,
+  moveStop,
+  stopIndexAfterMove,
   buildShareUrl,
   createPalette,
   decodePaletteToken,
@@ -37,16 +39,16 @@ describe('validatePalette', () => {
     })
   })
 
-  it('needs 2 to 4 stops', () => {
+  it('needs 2 to 5 stops', () => {
     expect(() => validatePalette({ version: 1, stops: ['#FF0000'] })).toThrow(
-      /2 to 4 colors; this one has 1/,
+      /2 to 5 colors; this one has 1/,
     )
     expect(() =>
       validatePalette({
         version: 1,
-        stops: ['#111111', '#222222', '#333333', '#444444', '#555555'],
+        stops: ['#111111', '#222222', '#333333', '#444444', '#555555', '#666666'],
       }),
-    ).toThrow(/this one has 5/)
+    ).toThrow(/this one has 6/)
   })
 
   it('refuses CMYK and anything that is not hex, saying which stop', () => {
@@ -146,14 +148,16 @@ describe('editing stops', () => {
     expect(() => setStop(red, 9, '#000000')).toThrow(/no such stop/)
   })
 
-  it('adds a blended stop before the last one, up to 4', () => {
+  it('adds a blended stop before the last one, up to 5', () => {
     const four = addStop(red)
     expect(four.stops).toHaveLength(4)
     expect(four.stops[0]).toBe('#941F26')
     expect(four.stops[3]).toBe('#FBADB2')
     expect(four.stops[1]).toBe('#F6333F')
     expect(four.stops[2]).toMatch(/^#[0-9A-F]{6}$/)
-    expect(addStop(four)).toBe(four)
+    const five = addStop(four)
+    expect(five.stops).toHaveLength(5)
+    expect(addStop(five)).toBe(five)
   })
 
   it('removes a stop, down to 2', () => {
@@ -259,5 +263,51 @@ describe('shareable link', () => {
       error: null,
     })
     expect(readShareParams('?base=purple').canvasBase).toBeNull()
+  })
+})
+
+describe('reordering stops', () => {
+  const five = createPalette('Five', [
+    '#111111',
+    '#222222',
+    '#333333',
+    '#444444',
+    '#555555',
+  ])
+
+  it('holds up to 5 stops', () => {
+    expect(five.stops).toHaveLength(5)
+    expect(addStop(five).stops).toHaveLength(5)
+  })
+
+  it('moves a stop and shifts the others', () => {
+    expect(moveStop(five, 0, 2).stops).toEqual([
+      '#222222',
+      '#333333',
+      '#111111',
+      '#444444',
+      '#555555',
+    ])
+    expect(moveStop(five, 4, 1).stops).toEqual([
+      '#111111',
+      '#555555',
+      '#222222',
+      '#333333',
+      '#444444',
+    ])
+    expect(moveStop(five, 2, 2)).toBe(five)
+  })
+
+  it('tracks where each old stop number lands, so a shape keeps its color', () => {
+    for (const [from, to] of [
+      [0, 3],
+      [3, 0],
+      [1, 4],
+    ]) {
+      const moved = moveStop(five, from, to).stops
+      for (let i = 0; i < 5; i++) {
+        expect(moved[stopIndexAfterMove(i, from, to)]).toBe(five.stops[i])
+      }
+    }
   })
 })

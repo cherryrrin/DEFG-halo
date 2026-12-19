@@ -74,7 +74,7 @@ Halo's own interface (panel, controls, pages) is styled with the DEFG design sys
 - **Tokens**: `.zip` (opened with jszip, zips in zips too), `.json` (Figma variable exports, W3C design tokens, Tokens Studio sets and themes) and `.css` custom properties. Aliases like `{red.500}` and `var(--x)` are followed to real colors (loops are cut). Modes (Light/Dark) come from Figma mode names, Tokens Studio themes or sets, and CSS selectors/media queries; colors without a mode are shared by every mode. Colors are grouped by scale or by token name.
 - **SVG**: fill, stroke and gradient stop colors, read as text (never inserted in the page).
 - **Paste box**: HEX (and rgb()/hsl()) lists. No CMYK.
-- **Auto-apply** (`roles.ts`): accent = most saturated, highlight = lightest vibrant, base = darkest quiet color on a dark canvas or lightest on a light one. The gradient stops are base, accent, highlight. "Use in this order" applies the switched-on swatches as arranged (up to 4).
+- **Auto-apply** (`roles.ts`): accent = most saturated, highlight = lightest vibrant, base = darkest quiet color on a dark canvas or lightest on a light one. The gradient stops are base, accent, highlight. "Use in this order" applies the switched-on swatches as arranged (up to 5).
 - Tests use fixtures in `src/engine/import/fixtures` and the real Figma export in `tokens/figma/defg` (tests only; the app never reads `/tokens`).
 
 ## Rules

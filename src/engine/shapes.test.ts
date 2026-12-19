@@ -72,7 +72,7 @@ describe('shape types', () => {
     expect(wild.sides).toBe(8)
     expect(wild.sweep).toBe(SHAPE_LIMITS.sweep[0])
     expect(wild.opacity).toBe(1)
-    expect(wild.color).toBe(3)
+    expect(wild.color).toBe(4)
     expect(wild.x).toBe(0.5)
     expect(clampShape({ type: 'nonsense' as ShapeType }).type).toBe('box')
     expect(clampShape({ sides: 4.6 }).sides).toBe(5)

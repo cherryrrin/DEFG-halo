@@ -16,8 +16,9 @@ import {
   type MotionMode,
   type Recipe,
 } from '../engine/recipe'
-import { Button, ColorField, Section, Select, Slider, Toggle } from './controls'
+import { Button, Section, Select, Slider, Toggle } from './controls'
 import { brandPalettes, useHaloStore } from './store'
+import { StopList } from './StopList'
 import { ExportSection } from './ExportSection'
 import { ImportSection } from './ImportSection'
 import { ThemeToggle } from './ThemeToggle'
@@ -53,7 +54,7 @@ export function Panel() {
   const recipe = useHaloStore((s) => s.recipe)
   const paletteId = useHaloStore((s) => s.paletteId)
   const selectedShape = useHaloStore((s) => s.selectedShape)
-  const { update, applyPreset, choosePalette, editStop, newSeed, setCanvasPreset } =
+  const { update, applyPreset, choosePalette, newSeed, setCanvasPreset } =
     useHaloStore.getState()
   const { selectShape, updateShape, addShape, removeShape, duplicateShape, moveShape } =
     useHaloStore.getState()
@@ -285,14 +286,7 @@ export function Panel() {
           onChange={choosePalette}
           options={paletteOptions}
         />
-        {stops.map((hex, i) => (
-          <ColorField
-            key={i}
-            label={`Stop ${i + 1}`}
-            value={hex}
-            onChange={(v) => editStop(i, v)}
-          />
-        ))}
+        <StopList />
         <div className="halo-row">
           <Button disabled={stops.length >= MAX_STOPS} onClick={addPaletteStop}>
             Add color

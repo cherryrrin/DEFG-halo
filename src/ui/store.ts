@@ -1,6 +1,13 @@
 import { create } from 'zustand'
 import { brands, defaultBrandId } from '../brands'
-import { addStop, createPalette, removeStop, setStop } from '../engine/palette'
+import {
+  addStop,
+  createPalette,
+  moveStop,
+  removeStop,
+  setStop,
+  stopIndexAfterMove,
+} from '../engine/palette'
 import {
   applyShapePreset,
   changeShapeType,
@@ -15,6 +22,7 @@ import {
   type Recipe,
   type ShapePresetId,
 } from '../engine/recipe'
+import { MAX_STOPS } from '../engine/color'
 import { seededRandom } from '../engine/seed'
 import { readRecipeFromHash } from '../engine/share'
 
@@ -82,9 +90,11 @@ interface HaloState {
   choosePalette: (id: string) => void
   editStop: (index: number, hex: string) => void
   addPaletteStop: () => void
-  /** Use these colors (2 to 4) as the gradient: the colors of the shapes. */
+  /** Use these colors (2 to 5) as the gradient: the colors of the shapes. */
   applyStops: (stops: string[], name: string) => void
   removePaletteStop: (index: number) => void
+  /** Drag a color stop to a new place in the order. Shapes keep their color. */
+  movePaletteStop: (from: number, to: number) => void
   newSeed: () => void
 }
 
@@ -196,7 +206,10 @@ export const useHaloStore = create<HaloState>((set, get) => ({
   },
   applyStops: (stops, name) => {
     set({ paletteId: 'custom' })
-    get().update((r) => ({ ...r, palette: createPalette(name, stops.slice(0, 4)) }))
+    get().update((r) => ({
+      ...r,
+      palette: createPalette(name, stops.slice(0, MAX_STOPS)),
+    }))
   },
   addPaletteStop: () => {
     set({ paletteId: 'custom' })
@@ -205,6 +218,18 @@ export const useHaloStore = create<HaloState>((set, get) => ({
   removePaletteStop: (index) => {
     set({ paletteId: 'custom' })
     get().update((r) => ({ ...r, palette: removeStop(r.palette, index) }))
+  },
+  movePaletteStop: (from, to) => {
+    set({ paletteId: 'custom' })
+    get().update((r) => ({
+      ...r,
+      palette: moveStop(r.palette, from, to),
+      shapes: r.shapes.map((shape) =>
+        shape.color === null
+          ? shape
+          : { ...shape, color: stopIndexAfterMove(shape.color, from, to) },
+      ),
+    }))
   },
   // Picking a seed is the one place randomness is allowed, and it is seeded by the old
   // seed, so "New seed" is repeatable too.

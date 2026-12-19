@@ -2,7 +2,7 @@ import { DEFAULT_DERIVE, MAX_STOPS, MIN_STOPS, buildRamp, deriveStops } from './
 import type { DeriveAmounts } from './color'
 import { parseHex, rgbToHex } from './hex'
 
-// A palette is the gradient's colors: 2 to 4 stops, either picked one by one ("manual")
+// A palette is the gradient's colors: 2 to 5 stops, either picked one by one ("manual")
 // or made from one chosen color ("derived"). It saves to a small JSON file and travels
 // in the shareable link. Hex only: there is no CMYK anywhere.
 //
@@ -23,7 +23,7 @@ export interface Palette {
   version: typeof PALETTE_VERSION
   name: string
   mode: PaletteMode
-  /** 2 to 4 hex colors, from the edge of the shape outward. */
+  /** 2 to 5 hex colors, from the edge of the shape outward. */
   stops: string[]
   /** Only for derived palettes. */
   derive?: DeriveSettings
@@ -252,7 +252,7 @@ export function setStop(palette: Palette, index: number, hex: string): Palette {
   }
 }
 
-/** Add a stop (up to 4): a blend of the last two, placed before the last. */
+/** Add a stop (up to 5): a blend of the last two, placed before the last. */
 export function addStop(palette: Palette): Palette {
   requireManual(palette, 'add a stop')
   if (palette.stops.length >= MAX_STOPS) return palette
@@ -261,6 +261,27 @@ export function addStop(palette: Palette): Palette {
   const [r, g, b] = buildRamp([beforeLast, last], 3)[1]
   const middle = rgbToHex([r * 255, g * 255, b * 255])
   return { ...palette, stops: [...palette.stops.slice(0, -1), middle, last] }
+}
+
+/** Move the stop at `from` so it ends up at `to` (the others shift to make room). */
+export function moveStop(palette: Palette, from: number, to: number): Palette {
+  requireManual(palette, 'reorder the stops')
+  const n = palette.stops.length
+  if (from < 0 || from >= n || to < 0 || to >= n)
+    throw new PaletteError('There is no such stop.')
+  if (from === to) return palette
+  const stops = [...palette.stops]
+  const [moved] = stops.splice(from, 1)
+  stops.splice(to, 0, moved)
+  return { ...palette, stops }
+}
+
+/** Where a stop number lands after `moveStop(from, to)`, so a shape keeps its color. */
+export function stopIndexAfterMove(index: number, from: number, to: number): number {
+  if (index === from) return to
+  if (from < to && index > from && index <= to) return index - 1
+  if (from > to && index >= to && index < from) return index + 1
+  return index
 }
 
 /** Remove a stop (down to 2). */

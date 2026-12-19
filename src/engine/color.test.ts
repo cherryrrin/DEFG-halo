@@ -70,11 +70,11 @@ describe('buildRamp', () => {
     expect(JSON.stringify(buildRamp(stops))).toBe(JSON.stringify(buildRamp(stops)))
   })
 
-  it('accepts 2 to 4 stops only', () => {
-    expect(() => buildRamp(['#FF0000'])).toThrow(/2 to 4/)
+  it('accepts 2 to 5 stops only', () => {
+    expect(() => buildRamp(['#FF0000'])).toThrow(/2 to 5/)
     expect(() =>
-      buildRamp(['#111111', '#222222', '#333333', '#444444', '#555555']),
-    ).toThrow(/2 to 4/)
+      buildRamp(['#111111', '#222222', '#333333', '#444444', '#555555', '#666666']),
+    ).toThrow(/2 to 5/)
   })
 
   it('refuses anything that is not a hex color, CMYK included', () => {

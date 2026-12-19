@@ -184,3 +184,50 @@
 .halo-row > .ctl-button {
   flex: 1;
 }
+
+/* Color stops: a grab handle on the left, the color field on the right. */
+.halo-stops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-200);
+}
+.halo-stop-row {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-scale-100);
+  background: var(--surface-page);
+  border-radius: var(--alias-border-radius-sm);
+}
+.halo-stop-row[data-dragging] {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 0 0 var(--alias-border-width-sm) var(--border-focus);
+}
+.halo-stop-field {
+  flex: 1;
+  min-width: 0;
+}
+.halo-stop-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--brand-scale-300);
+  align-self: stretch;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-caption);
+  cursor: grab;
+  touch-action: none;
+  border-radius: var(--alias-border-radius-sm);
+}
+.halo-stop-handle:hover {
+  background: var(--surface-default-grey-light);
+}
+.halo-stop-handle:focus-visible {
+  outline: var(--alias-border-width-sm) solid var(--border-focus);
+}
+.halo-stop-row[data-dragging] .halo-stop-handle {
+  cursor: grabbing;
+}

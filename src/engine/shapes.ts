@@ -3,6 +3,8 @@
 // shares position, rotation, retention, spread, color and opacity; the rest of the
 // numbers depend on the type. Sizes are fractions of the artboard's shorter side.
 
+import { MAX_STOPS } from './color'
+
 export const MAX_SHAPES = 6
 
 export const SHAPE_TYPES = [
@@ -185,7 +187,7 @@ export function clampShape(input: Partial<ShapeLayer>): ShapeLayer {
   out.sides = Math.round(out.sides)
   out.color =
     typeof input.color === 'number' && Number.isFinite(input.color)
-      ? Math.min(3, Math.max(0, Math.round(input.color)))
+      ? Math.min(MAX_STOPS - 1, Math.max(0, Math.round(input.color)))
       : null
   return out
 }
