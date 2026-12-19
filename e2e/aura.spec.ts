@@ -166,3 +166,45 @@ test('the panel offers the formats, motion and loop lengths', async ({ page }) =
   await expect(panel.getByRole('combobox', { name: 'Motion' })).toBeVisible()
   await expect(panel.getByRole('combobox', { name: 'Loop length' })).toBeDisabled()
 })
+
+// ---- shape retention: does the glow keep the shape as it fades? ----
+const RETENTION_SHAPES = {
+  'wide-box': { x: 0.5, y: 0.5, width: 0.7, height: 0.22, roundness: 0, rotation: 0 },
+  'tall-pill': { x: 0.5, y: 0.5, width: 0.2, height: 0.6, roundness: 1, rotation: 0 },
+  circle: { x: 0.5, y: 0.5, width: 0.4, height: 0.4, roundness: 1, rotation: 0 },
+}
+
+for (const [name, shape] of Object.entries(RETENTION_SHAPES)) {
+  for (const retention of [0, 0.5, 1]) {
+    test(`${name} at retention ${retention} matches its saved picture`, async ({
+      page,
+    }) => {
+      await setRecipe(page, { shape: { ...shape, retention } })
+      expect(await pixels(page)).toMatchSnapshot(`retention-${name}-${retention}.png`, {
+        maxDiffPixelRatio: 0.002,
+      })
+    })
+  }
+}
+
+test('retention changes a wide box, and survives the shareable link', async ({
+  page,
+}) => {
+  const shape = RETENTION_SHAPES['wide-box']
+  await setRecipe(page, { shape: { ...shape, retention: 0 } })
+  const round = await pixels(page)
+  await setRecipe(page, { shape: { ...shape, retention: 1 } })
+  const kept = await pixels(page)
+  expect(kept.equals(round)).toBe(false)
+
+  await page
+    .getByTestId('halo-panel')
+    .getByRole('button', { name: 'Copy shareable link' })
+    .click()
+  await page.reload()
+  await expect(page.getByTestId('halo-canvas')).toBeVisible()
+  expect((await pixels(page)).equals(kept)).toBe(true)
+  await expect(
+    page.getByTestId('halo-panel').getByRole('slider', { name: 'Shape retention' }),
+  ).toHaveAttribute('aria-valuenow', '1')
+})

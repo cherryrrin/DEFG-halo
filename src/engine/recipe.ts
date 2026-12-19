@@ -17,6 +17,11 @@ export interface Shape {
   roundness: number
   /** Degrees. */
   rotation: number
+  /**
+   * How well the glow keeps the shape as it fades. 0 = the glow rounds off into a blob,
+   * 1 = its contours stay scaled copies of the shape (same proportions and corners).
+   */
+  retention: number
 }
 
 export interface Light {
@@ -120,6 +125,7 @@ export const LIMITS = {
   height: [0.05, 1.5],
   roundness: [0, 1],
   rotation: [-180, 180],
+  retention: [0, 1],
   spread: [0.02, 1.5],
   layers: [1, 6],
   warp: [0, 1],
@@ -155,6 +161,8 @@ export function clampRecipe(recipe: Recipe): Recipe {
       height: clamp(shape.height, LIMITS.height),
       roundness: clamp(shape.roundness, LIMITS.roundness),
       rotation: clamp(shape.rotation, LIMITS.rotation),
+      // Recipes saved before retention existed load as 0 (the old round glow).
+      retention: clamp(shape.retention ?? 0, LIMITS.retention),
     },
     spread: clamp(recipe.spread, LIMITS.spread),
     layers: Math.round(clamp(recipe.layers, LIMITS.layers)),
@@ -182,7 +190,7 @@ export function createDefaultRecipe(palette: Palette): Recipe {
     canvas: canvasFor('hero'),
     canvasBase: 'dark',
     palette,
-    shape: { x: 0.5, y: 0.5, ...SHAPE_PRESETS.circle },
+    shape: { x: 0.5, y: 0.5, retention: 0, ...SHAPE_PRESETS.circle },
     spread: 0.5,
     layers: 3,
     warp: 0.3,

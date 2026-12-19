@@ -69,6 +69,12 @@ describe('share link and recipe file', () => {
     expect(readRecipeFromHash(new URL(link).hash)).toEqual(recipe)
   })
 
+  it('carries retention in the link', () => {
+    const kept = { ...recipe, shape: { ...recipe.shape, retention: 0.8 } }
+    const link = buildRecipeLink('http://localhost/', kept)
+    expect(readRecipeFromHash(new URL(link).hash)?.shape.retention).toBe(0.8)
+  })
+
   it('stays reasonably short', () => {
     expect(buildRecipeLink('http://localhost/', recipe).length).toBeLessThan(900)
   })

@@ -11,6 +11,7 @@ uniform vec3 uRamp[16];
 uniform vec2 uCenter;
 uniform vec2 uHalf;
 uniform float uRadius;
+uniform float uRetention;
 uniform vec2 uRotation;     // cos, sin
 uniform float uSpread;
 uniform int uLayers;
@@ -71,6 +72,28 @@ float roundedBox(vec2 p, vec2 halfSize, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
+// Shape-keeping distance: how much bigger (or smaller) a copy of the shape would have to be
+// for its edge to pass through p. Its contours
+// are scaled copies of the shape, so proportions and corner roundness survive the fade.
+// Equals the ordinary distance for a circle or a square.
+float scaledBox(vec2 p, vec2 halfSize, float r) {
+  vec2 a = abs(p);
+  // Scale at which the straight sides reach p.
+  float s = max(a.x / halfSize.x, a.y / halfSize.y);
+  vec2 c = halfSize - r;               // center of the corner arc
+  vec2 u = a / max(s, 1e-6);           // where that scaled box's edge is hit
+  if (r > 0.0 && u.x > c.x && u.y > c.y) {
+    // In the corner: solve |a - s*c| = s*r for s (the far hit of the ray on the arc).
+    float B = dot(a, c);
+    float C = dot(a, a);
+    float A = dot(c, c) - r * r;
+    s = C / max(B + sqrt(max(B * B - A * C, 0.0)), 1e-6);
+  }
+  // Measured against the shape's average half-size, so the glow reaches a bit further on
+  // the long side and a bit less on the short side instead of ballooning one way.
+  return (s - 1.0) * sqrt(halfSize.x * halfSize.y);
+}
+
 // ---- OKLab, so layers and light mix without going muddy ----
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 toSrgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -115,6 +138,8 @@ void main() {
   // Into the shape's own (rotated) space.
   vec2 local = vec2(uRotation.x * p.x + uRotation.y * p.y, -uRotation.y * p.x + uRotation.x * p.y);
   float dist = roundedBox(local, uHalf, uRadius);
+  // Retention blends the round falloff with the shape-keeping one.
+  dist = mix(dist, scaledBox(local, uHalf, uRadius), uRetention);
 
   vec3 lab = srgbToOklab(uBase);
 

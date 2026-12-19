@@ -119,6 +119,15 @@ export function Panel() {
           format={pct}
         />
         <Slider
+          label="Shape retention"
+          value={recipe.shape.retention}
+          onChange={shape('retention')}
+          min={0}
+          max={1}
+          step={0.01}
+          format={pct}
+        />
+        <Slider
           label="Rotation"
           value={recipe.shape.rotation}
           onChange={shape('rotation')}

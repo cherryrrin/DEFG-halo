@@ -17,6 +17,8 @@ export interface AuraUniforms {
   center: [number, number]
   half: [number, number]
   radius: number
+  /** 0 = round glow, 1 = glow keeps the shape. */
+  retention: number
   /** Rotation as [cos, sin]. */
   rotation: [number, number]
   spread: number
@@ -99,6 +101,7 @@ export function compileRecipe(
     center: [shape.x * width + move[0], (1 - shape.y) * height - move[1]],
     half,
     radius: shape.roundness * Math.min(half[0], half[1]),
+    retention: shape.retention,
     rotation: [Math.cos(rotation), Math.sin(rotation)],
     spread: recipe.spread * side * spreadScale,
     layers: recipe.layers,

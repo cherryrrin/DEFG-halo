@@ -66,6 +66,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     center: loc('uCenter'),
     half: loc('uHalf'),
     radius: loc('uRadius'),
+    retention: loc('uRetention'),
     rotation: loc('uRotation'),
     spread: loc('uSpread'),
     layers: loc('uLayers'),
@@ -101,6 +102,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     gl.uniform2fv(u.center, v.center)
     gl.uniform2fv(u.half, v.half)
     gl.uniform1f(u.radius, v.radius)
+    gl.uniform1f(u.retention, v.retention)
     gl.uniform2fv(u.rotation, v.rotation)
     gl.uniform1f(u.spread, v.spread)
     gl.uniform1i(u.layers, v.layers)

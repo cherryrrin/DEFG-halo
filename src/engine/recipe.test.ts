@@ -162,3 +162,24 @@ describe('motion', () => {
     }
   })
 })
+
+describe('retention', () => {
+  it('defaults to 0 and loads old recipes without it as 0', () => {
+    expect(recipe.shape.retention).toBe(0)
+    const old = JSON.parse(serializeRecipe(recipe))
+    delete old.shape.retention
+    const loaded = parseRecipe(JSON.stringify(old))
+    expect(loaded.shape.retention).toBe(0)
+    expect(compileRecipe(loaded, '#000000')).toEqual(compileRecipe(recipe, '#000000'))
+  })
+
+  it('is kept in the recipe file, clamped to 0..1, and reaches the shader', () => {
+    const kept = { ...recipe, shape: { ...recipe.shape, retention: 0.65 } }
+    expect(parseRecipe(serializeRecipe(kept)).shape.retention).toBe(0.65)
+    expect(compileRecipe(kept, '#000000').retention).toBe(0.65)
+    expect(
+      clampRecipe({ ...recipe, shape: { ...recipe.shape, retention: 7 } }).shape
+        .retention,
+    ).toBe(1)
+  })
+})
