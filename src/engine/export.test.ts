@@ -11,7 +11,7 @@ const recipe = {
   canvas: canvasFor('story'),
   warp: 0.7,
   layers: 5,
-  motion: { mode: 'drift' as const, duration: 12 },
+  motion: { mode: 'drift' as const, duration: 12, strength: 0.7 },
 }
 
 describe('export sizes', () => {

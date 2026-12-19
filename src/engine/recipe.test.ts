@@ -116,8 +116,14 @@ describe('canvas formats', () => {
 })
 
 describe('motion', () => {
-  const breathe = { ...recipe, motion: { mode: 'breathe' as const, duration: 8 } }
-  const drift = { ...recipe, motion: { mode: 'drift' as const, duration: 8 } }
+  const breathe = {
+    ...recipe,
+    motion: { mode: 'breathe' as const, duration: 8, strength: 0.6 },
+  }
+  const drift = {
+    ...recipe,
+    motion: { mode: 'drift' as const, duration: 8, strength: 0.6 },
+  }
 
   it('Still ignores the loop position', () => {
     expect(compileRecipe(recipe, '#000000', 0.37)).toEqual(
@@ -181,5 +187,57 @@ describe('retention', () => {
       clampRecipe({ ...recipe, shape: { ...recipe.shape, retention: 7 } }).shape
         .retention,
     ).toBe(1)
+  })
+})
+
+describe('motion strength', () => {
+  const at = (mode: 'breathe' | 'drift', strength: number, phase: number) =>
+    compileRecipe(
+      { ...recipe, motion: { mode, duration: 8, strength } },
+      '#000000',
+      phase,
+    )
+  const still = compileRecipe(recipe, '#000000')
+
+  it('strength 0 does not move at all', () => {
+    for (const mode of ['breathe', 'drift'] as const) {
+      for (const phase of [0, 0.2, 0.5, 0.9]) expect(at(mode, 0, phase)).toEqual(still)
+    }
+  })
+
+  it('more strength means more movement', () => {
+    const swing = (s: number) => at('breathe', s, 0.5).spread - at('breathe', s, 0).spread
+    expect(swing(1)).toBeGreaterThan(swing(0.5))
+    expect(swing(0.5)).toBeGreaterThan(swing(0.1))
+    const travel = (s: number) =>
+      Math.abs(at('drift', s, 0.25).center[0] - still.center[0])
+    expect(travel(1)).toBeGreaterThan(travel(0.5))
+  })
+
+  it('is obvious at the default: the glow changes size by well over a third', () => {
+    const big = at('breathe', 0.6, 0.5).spread
+    const small = at('breathe', 0.6, 0).spread
+    expect(big / small).toBeGreaterThan(1.4)
+    // Drift carries the shape more than a tenth of the artboard's shorter side.
+    expect(Math.abs(at('drift', 0.6, 0.25).center[0] - still.center[0])).toBeGreaterThan(
+      72,
+    )
+  })
+
+  it('Breathe stays in place and Drift keeps its size: the two are different moves', () => {
+    expect(at('breathe', 1, 0.3).center).toEqual(still.center)
+    expect(at('drift', 1, 0.3).half).toEqual(still.half)
+    expect(at('drift', 1, 0).center).toEqual(still.center) // Drift starts from the Still picture
+  })
+
+  it('old recipes without strength get the default, and it is saved', () => {
+    const old = JSON.parse(serializeRecipe(recipe))
+    delete old.motion.strength
+    expect(parseRecipe(JSON.stringify(old)).motion.strength).toBe(0.6)
+    const set = {
+      ...recipe,
+      motion: { mode: 'drift' as const, duration: 8, strength: 0.9 },
+    }
+    expect(parseRecipe(serializeRecipe(set)).motion.strength).toBe(0.9)
   })
 })

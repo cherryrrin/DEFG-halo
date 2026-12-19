@@ -84,7 +84,12 @@ export interface Motion {
   mode: MotionMode
   /** Seconds for one full loop. The last frame leads seamlessly into the first. */
   duration: number
+  /** 0 = no movement, 1 = big movement. */
+  strength: number
 }
+
+/** Used for new recipes and for recipes saved before strength existed. */
+export const DEFAULT_MOTION_STRENGTH = 0.6
 
 export interface Recipe {
   version: typeof RECIPE_VERSION
@@ -136,6 +141,7 @@ export const LIMITS = {
   grainSize: [1, 8],
   canvasSide: [64, 4096],
   loopDuration: [2, 30],
+  motionStrength: [0, 1],
 } as const
 
 function clamp(value: number, [min, max]: readonly [number, number]): number {
@@ -179,6 +185,10 @@ export function clampRecipe(recipe: Recipe): Recipe {
     motion: {
       mode: recipe.motion.mode,
       duration: clamp(recipe.motion.duration, LIMITS.loopDuration),
+      strength: clamp(
+        recipe.motion.strength ?? DEFAULT_MOTION_STRENGTH,
+        LIMITS.motionStrength,
+      ),
     },
   }
 }
@@ -196,7 +206,7 @@ export function createDefaultRecipe(palette: Palette): Recipe {
     warp: 0.3,
     light: { angle: 135, softness: 0.5, intensity: 0.4 },
     grain: { amount: 0.25, size: 1.5 },
-    motion: { mode: 'still', duration: 8 },
+    motion: { mode: 'still', duration: 8, strength: DEFAULT_MOTION_STRENGTH },
   }
 }
 
@@ -252,7 +262,11 @@ export function parseRecipe(text: string): Recipe {
   return clampRecipe({
     ...(r as Recipe),
     canvas: { preset: presetForSize(width, height), width, height },
-    motion: { mode, duration: r.motion?.duration ?? 8 },
+    motion: {
+      mode,
+      duration: r.motion?.duration ?? 8,
+      strength: r.motion?.strength ?? DEFAULT_MOTION_STRENGTH,
+    },
     palette: validatePalette({ ...r.palette, version: PALETTE_VERSION }),
   })
 }

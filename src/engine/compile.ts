@@ -71,26 +71,35 @@ export function compileRecipe(
 
   const [r, g, b] = hexToRgb(baseHex)
 
-  // Motion: everything below is periodic in the loop phase.
-  const loop = recipe.motion.mode === 'still' ? 0 : phase - Math.floor(phase)
+  // Motion: everything below is periodic in the loop phase, and scaled by the strength.
+  // Breathe swells and settles in place. Drift travels: the shape wanders along a
+  // figure-eight, sways, and its wobbly outline flows. At phase 0 Drift sits exactly
+  // where the Still picture is.
+  const { mode } = recipe.motion
+  const strength = mode === 'still' ? 0 : recipe.motion.strength
+  const loop = mode === 'still' ? 0 : phase - Math.floor(phase)
   const theta = TAU * easeLoop(loop)
-  const breathe = recipe.motion.mode === 'breathe' ? breatheWave(loop) : 0
-  const drifting = recipe.motion.mode === 'drift'
-  const sizeScale = 1 + 0.06 * breathe
-  const spreadScale = 1 + 0.12 * breathe
-  const shift: [number, number] = drifting
-    ? [Math.cos(theta) * 0.35, Math.sin(theta) * 0.35]
-    : [0, 0]
-  const move: [number, number] = drifting
-    ? [Math.cos(theta + 1) * 0.015 * side, Math.sin(2 * theta) * 0.01 * side]
-    : [0, 0]
-  const lightWobble = drifting ? 12 * Math.sin(theta) : 0
+  const breathe = mode === 'breathe' ? breatheWave(loop) * strength : 0
+  const drift = mode === 'drift' ? strength : 0
+  const sizeScale = 1 + 0.28 * breathe
+  const spreadScale = 1 + 0.45 * breathe
+  // How far the wobble pattern slides, in pattern cells (one cell = warpScale).
+  const shift: [number, number] = [
+    (Math.cos(theta) - 1) * 0.9 * drift,
+    Math.sin(theta) * 0.9 * drift,
+  ]
+  const move: [number, number] = [
+    Math.sin(theta) * 0.22 * drift * side,
+    Math.sin(2 * theta) * 0.1 * drift * side,
+  ]
+  const lightWobble = 40 * drift * Math.sin(theta)
+  const sway = 14 * drift * Math.sin(theta)
 
   const half: [number, number] = [
     (shape.width * side * sizeScale) / 2,
     (shape.height * side * sizeScale) / 2,
   ]
-  const rotation = (shape.rotation * Math.PI) / 180
+  const rotation = ((shape.rotation + sway) * Math.PI) / 180
   const lightAngle = ((light.angle + lightWobble) * Math.PI) / 180
 
   return {
@@ -108,10 +117,11 @@ export function compileRecipe(
     warpAmount: recipe.warp * 0.25 * side,
     warpScale: 0.6 * side,
     warpSeed: subSeed(recipe.seed, 'warp'),
-    warpShift: [shift[0] * 0.6 * side, shift[1] * 0.6 * side],
+    // `|| 0` turns a negative zero into plain zero, so "no motion" compares equal to Still.
+    warpShift: [shift[0] * 0.6 * side || 0, shift[1] * 0.6 * side || 0],
     lightDir: [Math.cos(lightAngle), Math.sin(lightAngle)],
     lightSoftness: light.softness,
-    lightIntensity: light.intensity * (1 + 0.2 * breathe),
+    lightIntensity: light.intensity * (1 + 0.5 * breathe),
     grainAmount: grain.amount,
     grainSize: grain.size,
     grainSeed: subSeed(recipe.seed, 'grain'),

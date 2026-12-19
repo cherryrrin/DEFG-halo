@@ -85,6 +85,18 @@ export function Panel() {
             label: `${d} seconds`,
           }))}
         />
+        <Slider
+          label="Strength"
+          value={recipe.motion.strength}
+          disabled={recipe.motion.mode === 'still'}
+          onChange={(v) =>
+            update((r) => ({ ...r, motion: { ...r.motion, strength: v } }))
+          }
+          min={0}
+          max={1}
+          step={0.01}
+          format={pct}
+        />
       </Section>
       <Section title="Shape">
         <div className="halo-row">
