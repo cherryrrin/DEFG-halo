@@ -311,7 +311,7 @@
   --responsive-paragraph-lg-paragraph-spacing: 20px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 639px) {
   :root:not([data-device='desktop']) {
     --responsive-device-size: 440px;
     --responsive-h1-font-size: 32px;

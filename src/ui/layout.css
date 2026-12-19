@@ -1,0 +1,130 @@
+/*
+  The shell of the editor. Three layouts, picked by useLayout (src/ui/layout.ts):
+    desktop (1024px+)   canvas left, fixed-width scrolling panel right
+    tablet  (640-1023)  full-width canvas, controls in a slide-in drawer
+    mobile  (under 640) full-height canvas, controls in a bottom sheet (see sheet.css)
+  The page itself never scrolls: everything that scrolls does so inside the panel,
+  drawer or sheet.
+*/
+
+html:has(.halo-app) {
+  overscroll-behavior: none;
+}
+
+.halo-app {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--surface-page);
+  color: var(--text-body);
+  /* Taps are taps: no double-tap zoom delay on controls. Pinch zoom stays on. */
+  touch-action: manipulation;
+}
+
+/* ---- the canvas area ---- */
+.halo-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--brand-scale-300);
+  background: var(--surface-page);
+}
+.halo-artboard {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  /* Touches on the picture belong to the picture, never to page scrolling. */
+  touch-action: none;
+}
+
+/* ---- the panel (desktop) and the drawer (tablet) ---- */
+.halo-panel {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  background: var(--surface-page);
+  color: var(--text-body);
+}
+.halo-panel > :last-child {
+  border-bottom: none;
+}
+
+.halo-app[data-layout='desktop'] .halo-panel {
+  top: var(--brand-scale-300);
+  right: var(--brand-scale-300);
+  width: 320px;
+  max-height: calc(100dvh - 2 * var(--brand-scale-300));
+  border-radius: var(--alias-border-radius-md);
+}
+.halo-app[data-layout='desktop'] .halo-stage {
+  right: calc(320px + 2 * var(--brand-scale-300));
+}
+
+.halo-app[data-layout='tablet'] .halo-panel,
+.halo-app[data-layout='mobile'] .halo-panel {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(360px, 92vw);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-right: env(safe-area-inset-right);
+  border-width: 0 0 0 var(--alias-border-width-sm);
+  border-radius: var(--alias-border-radius-md) 0 0 var(--alias-border-radius-md);
+  z-index: 4;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+.halo-app[data-layout='tablet'] .halo-panel[data-open],
+.halo-app[data-layout='mobile'] .halo-panel[data-open] {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.25s ease;
+}
+.halo-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--text-body);
+  opacity: 0.35;
+}
+.halo-controls-button {
+  position: absolute;
+  z-index: 5;
+  top: max(var(--brand-scale-300), env(safe-area-inset-top));
+  right: max(var(--brand-scale-300), env(safe-area-inset-right));
+  min-width: var(--brand-scale-1100);
+  min-height: var(--brand-scale-1100);
+  padding: 0 var(--brand-scale-400);
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-md);
+  background: var(--surface-page);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--responsive-paragraph-md-font-size);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+.halo-controls-button:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo-panel {
+    transition: none !important;
+  }
+}

@@ -1,38 +1,3 @@
-.halo-panel {
-  position: fixed;
-  top: var(--brand-scale-300);
-  right: var(--brand-scale-300);
-  z-index: 1;
-  box-sizing: border-box;
-  width: 300px;
-  max-height: calc(100vh - 2 * var(--brand-scale-300));
-  overflow-y: auto;
-  border: var(--alias-border-width-sm) solid var(--border-default);
-  border-radius: var(--alias-border-radius-md);
-  background: var(--surface-page);
-  color: var(--text-body);
-}
-.halo-panel > :last-child {
-  border-bottom: none;
-}
-
-/* The artboard sits centered in the space left of the panel. */
-.halo-stage {
-  position: fixed;
-  inset: 0 calc(300px + 2 * var(--brand-scale-300)) 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--brand-scale-300);
-  box-sizing: border-box;
-  background: var(--surface-page);
-}
-.halo-artboard {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
 .halo-row {
   display: flex;
   gap: var(--brand-scale-100);

@@ -83,7 +83,7 @@ describe('the real DEFG theme', () => {
     expect(desktop).toMatch(/--responsive-h1-line-height: 48px;/)
     expect(css).toMatch(/--responsive-h1-font-size: 32px;/)
     expect(css).toMatch(/--responsive-paragraph-md-font-size: 17px;/)
-    expect(css).toMatch(/@media \(max-width: 767px\)/)
+    expect(css).toMatch(/@media \(max-width: 639px\)/)
   })
 
   it('matches the committed src/theme/tokens.generated.css, so nobody edited it by hand', () => {

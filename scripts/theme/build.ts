@@ -190,7 +190,7 @@ export function buildThemeCss(brandId: string, sources: ThemeSources): string {
     '/* Responsive type sizes. Desktop by default; Mobile on narrow screens or when forced. */',
     block(":root,\n[data-device='desktop']", desktop),
     '',
-    '@media (max-width: 767px) {',
+    '@media (max-width: 639px) {',
     block(":root:not([data-device='desktop'])", mobile, '  '),
     '}',
     '',

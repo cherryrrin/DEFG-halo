@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from 'react'
+import { Drawer } from './Drawer'
 import { GradientCanvas } from './GradientCanvas'
-import { Panel } from './Panel'
+import { useLayout } from './layout'
+import { PanelContent } from './Panel'
 import { Styleguide } from './Styleguide'
 import { Swatches } from './Swatches'
+import './layout.css'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
@@ -11,6 +14,7 @@ function subscribe(onChange: () => void) {
 
 export function App() {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash)
+  const layout = useLayout()
 
   // /#/swatches shows the imported brand colors, /#/styleguide every control (temporary);
   // everything else is the editor.
@@ -18,9 +22,15 @@ export function App() {
   if (hash === '#/styleguide') return <Styleguide />
 
   return (
-    <>
+    <div className="halo-app" data-layout={layout} data-testid="halo-app">
       <GradientCanvas />
-      <Panel />
-    </>
+      {layout === 'desktop' ? (
+        <aside className="halo-panel" data-testid="halo-panel" aria-label="Halo controls">
+          <PanelContent />
+        </aside>
+      ) : (
+        <Drawer />
+      )}
+    </div>
   )
 }
