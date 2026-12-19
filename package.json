@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "import-tokens": "node scripts/import-tokens.ts"
+    "import-tokens": "node scripts/import-tokens.ts",
+    "import-theme": "node scripts/import-theme.ts"
   },
   "dependencies": {
     "culori": "^4.0.2",
