@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- the test pokes the dev-only window.haloStore */
 import { expect, test, type Page } from '@playwright/test'
 
 const canvas = (page: Page) => page.getByTestId('halo-canvas')
