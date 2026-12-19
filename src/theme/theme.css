@@ -1,0 +1,155 @@
+/*
+  Halo's interface theme, hand-written layer.
+  The generated tokens (tokens.generated.css) hold every value from Figma. This file only
+  adds what Figma can't say: where the font files are, CSS font stacks with fallbacks,
+  numeric weights, and the base page styles.
+
+  Rule for components: colors come from the Mapped tokens only (--text-*, --icon-*,
+  --surface-*, --border-*). Never use --brand-* or --alias-* colors in a component.
+*/
+
+/* ---------- Fonts: loaded from /public/fonts; text falls back if a file is missing ---------- */
+
+@font-face {
+  font-family: 'The Future';
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/TheFuture-Light.otf') format('opentype');
+}
+@font-face {
+  font-family: 'The Future';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/TheFuture-Regular.otf') format('opentype');
+}
+@font-face {
+  font-family: 'The Future';
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url('/fonts/TheFuture-Italic.otf') format('opentype');
+}
+@font-face {
+  font-family: 'The Future';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/TheFuture-Bold.otf') format('opentype');
+}
+@font-face {
+  font-family: 'The Future';
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  src: url('/fonts/TheFuture-BoldItalic.otf') format('opentype');
+}
+@font-face {
+  font-family: 'The Future Mono';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/TheFutureMono-Regular.otf') format('opentype');
+}
+@font-face {
+  font-family: 'The Future Mono';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/TheFutureMono-Bold.otf') format('opentype');
+}
+
+:root {
+  --font-sans:
+    var(--brand-font-family-the-future), 'Avenir Next', 'Helvetica Neue', system-ui,
+    sans-serif;
+  --font-mono:
+    var(--brand-font-family-the-future-mono), ui-monospace, 'SF Mono', Menlo, Consolas,
+    monospace;
+
+  /* Figma names the weights (Light, Regular, Bold); CSS needs numbers. */
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+}
+
+/* ---------- Base page ---------- */
+
+:root {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-regular);
+  font-size: var(--responsive-paragraph-md-font-size);
+  line-height: var(--responsive-paragraph-md-line-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Text styles: Desktop on wide screens, Mobile on narrow ones ---------- */
+
+.text-h1,
+.text-h2,
+.text-h3,
+.text-h4,
+.text-h5 {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-headings);
+  margin: 0;
+}
+.text-h6 {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-regular);
+  color: var(--text-headings);
+  margin: 0;
+}
+.text-h1 {
+  font-size: var(--responsive-h1-font-size);
+  line-height: var(--responsive-h1-line-height);
+}
+.text-h2 {
+  font-size: var(--responsive-h2-font-size);
+  line-height: var(--responsive-h2-line-height);
+}
+.text-h3 {
+  font-size: var(--responsive-h3-font-size);
+  line-height: var(--responsive-h3-line-height);
+}
+.text-h4 {
+  font-size: var(--responsive-h4-font-size);
+  line-height: var(--responsive-h4-line-height);
+}
+.text-h5 {
+  font-size: var(--responsive-h5-font-size);
+  line-height: var(--responsive-h5-line-height);
+}
+.text-h6 {
+  font-size: var(--responsive-h6-font-size);
+  line-height: var(--responsive-h6-line-height);
+}
+
+.text-xsm {
+  font-size: var(--responsive-paragraph-xsm-font-size);
+  line-height: var(--responsive-paragraph-xsm-line-height);
+}
+.text-sm {
+  font-size: var(--responsive-paragraph-sm-font-size);
+  line-height: var(--responsive-paragraph-sm-line-height);
+}
+.text-md {
+  font-size: var(--responsive-paragraph-md-font-size);
+  line-height: var(--responsive-paragraph-md-line-height);
+}
+.text-lg {
+  font-size: var(--responsive-paragraph-lg-font-size);
+  line-height: var(--responsive-paragraph-lg-line-height);
+}

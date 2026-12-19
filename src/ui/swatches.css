@@ -1,73 +1,78 @@
+/* Page chrome uses theme tokens only. The swatches themselves are painted from the brand file. */
 .swatches {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
-  font-family: system-ui, sans-serif;
-  color: #111;
-  background: #fff;
+  padding: var(--brand-scale-800) var(--brand-scale-600) var(--brand-scale-1600);
+  font-family: var(--font-sans);
+  color: var(--text-body);
+  background: var(--surface-page);
 }
 .swatches h1 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--brand-scale-100);
+  color: var(--text-headings);
 }
 .swatches h1 small {
-  font-size: 16px;
-  font-weight: 400;
-  color: #636366;
+  font-size: var(--responsive-paragraph-md-font-size);
+  font-weight: var(--font-weight-regular);
+  color: var(--text-caption);
 }
 .swatches h2 {
-  margin: 40px 0 12px;
-  font-size: 20px;
+  margin: var(--brand-scale-1000) 0 var(--brand-scale-300);
+  font-size: var(--responsive-h5-font-size);
+  line-height: var(--responsive-h5-line-height);
+  color: var(--text-headings);
 }
 .swatches h3 {
-  margin: 16px 0 6px;
-  font-size: 14px;
+  margin: var(--brand-scale-400) 0 var(--brand-scale-200);
+  font-size: var(--responsive-paragraph-sm-font-size);
   text-transform: capitalize;
+  color: var(--text-headings);
 }
 .swatches h3 span {
-  font-weight: 400;
-  color: #636366;
+  font-weight: var(--font-weight-regular);
+  color: var(--text-caption);
   text-transform: none;
 }
 .swatches p {
-  margin: 4px 0;
-  color: #444446;
+  margin: var(--brand-scale-100) 0;
+  color: var(--text-body-grey);
 }
 .row {
   display: flex;
-  gap: 4px;
+  gap: var(--brand-scale-100);
 }
 .chip {
   flex: 1 1 0;
   min-width: 0;
   min-height: 64px;
-  padding: 8px;
+  padding: var(--brand-scale-200);
   box-sizing: border-box;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: var(--alias-border-radius-sm);
+  font-size: var(--responsive-paragraph-xsm-font-size);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  outline: 1px solid rgba(0, 0, 0, 0.08);
-  outline-offset: -1px;
+  outline: var(--alias-border-width-sm) solid var(--border-default);
+  outline-offset: calc(-1 * var(--alias-border-width-sm));
 }
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--brand-scale-300);
 }
 .panel {
-  padding: 16px;
-  border-radius: 10px;
-  outline: 1px solid rgba(128, 128, 128, 0.3);
-  outline-offset: -1px;
+  padding: var(--brand-scale-400);
+  border-radius: var(--alias-border-radius-md);
+  outline: var(--alias-border-width-sm) solid var(--border-default);
+  outline-offset: calc(-1 * var(--alias-border-width-sm));
 }
 .panel-label {
-  margin: 0 0 12px;
-  font-size: 12px;
+  margin: 0 0 var(--brand-scale-300);
+  font-size: var(--responsive-paragraph-xsm-font-size);
   text-transform: capitalize;
 }
 .strip {
   height: 56px;
-  margin-top: 8px;
-  border-radius: 6px;
+  margin-top: var(--brand-scale-200);
+  border-radius: var(--alias-border-radius-sm);
 }

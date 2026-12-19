@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Halo</title>
+    <script>
+      // Pick Light or Dark before the first paint so dark-mode users don't see a white flash.
+      // Same rule as src/theme/theme.ts: a saved choice wins, otherwise follow the OS.
+      try {
+        var saved = localStorage.getItem('halo-theme')
+        if (saved !== 'light' && saved !== 'dark') {
+          saved = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
+        document.documentElement.dataset.theme = saved
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

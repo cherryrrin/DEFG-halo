@@ -5,10 +5,14 @@ import './swatches.css'
 
 // A check page for the imported brand colors: open /#/swatches.
 
-/** Dark text on pale swatches, white text on dark ones. */
+/** Dark text on pale swatches, white text on dark ones (both from the brand's foundation colors). */
 function inkFor(color: Color): string {
-  return color.oklch.l > 0.68 ? '#111111' : '#FFFFFF'
+  const { foundation } = brands[defaultBrandId]
+  return color.oklch.l > 0.68 ? foundation['off-black'].hex : foundation.white.hex
 }
+
+// Figma names the weights; CSS needs numbers.
+const WEIGHTS: Record<string, number> = { Light: 300, Regular: 400, Bold: 700 }
 
 function Chip({ color, name, testId }: { color: Color; name: string; testId?: string }) {
   return (
@@ -24,12 +28,17 @@ function Chip({ color, name, testId }: { color: Color; name: string; testId?: st
 }
 
 function ModePreview({ brand, mode }: { brand: BrandFile; mode: Mode }) {
-  const { fontFamilies, headings, paragraphs } = brand.typography
-  const family = `'${Object.values(fontFamilies)[0]}', system-ui, sans-serif`
+  const { headings, paragraphs } = brand.typography
+  const family = (name: string) => `'${name}', system-ui, sans-serif`
+  const h2 = headings.h2
+  const h6 = headings.h6
   return (
     <div
       className="panel"
-      style={{ background: brand.background[mode].hex, fontFamily: family }}
+      style={{
+        background: brand.background[mode].hex,
+        fontFamily: family(h2.fontFamily),
+      }}
       data-testid={`preview-${mode}`}
     >
       <p className="panel-label" style={{ color: brand.text[mode].body.hex }}>
@@ -38,13 +47,27 @@ function ModePreview({ brand, mode }: { brand: BrandFile; mode: Mode }) {
       <p
         style={{
           color: brand.text[mode].heading.hex,
-          fontSize: headings.h2.fontSize,
-          lineHeight: `${headings.h2.lineHeight}px`,
-          fontWeight: 700,
+          fontSize: h2.fontSize,
+          lineHeight: `${h2.lineHeight}px`,
+          fontWeight: WEIGHTS[h2.fontWeight],
           margin: '0 0 8px',
         }}
+        data-testid={`preview-${mode}-h2`}
       >
         Heading text {brand.text[mode].heading.hex}
+      </p>
+      <p
+        style={{
+          color: brand.text[mode].heading.hex,
+          fontFamily: family(h6.fontFamily),
+          fontSize: h6.fontSize,
+          lineHeight: `${h6.lineHeight}px`,
+          fontWeight: WEIGHTS[h6.fontWeight],
+          margin: '0 0 8px',
+        }}
+        data-testid={`preview-${mode}-h6`}
+      >
+        H6 · {h6.fontFamily}
       </p>
       <p
         style={{
@@ -71,8 +94,8 @@ export function Swatches() {
           {brand.name} <small>{brand.fullName}</small>
         </h1>
         <p>
-          Imported from Figma tokens. Fonts are not bundled: text uses The Future if it is
-          installed on this computer, otherwise the system font.
+          Imported from Figma tokens. Page text uses the interface theme; the swatches and
+          the two sample panels use the brand file.
         </p>
       </header>
 
