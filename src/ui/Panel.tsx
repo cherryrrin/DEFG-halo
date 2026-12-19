@@ -11,6 +11,7 @@ import {
 import { Button, ColorField, Section, Select, Slider, Toggle } from './controls'
 import { brandPalettes, useHaloStore } from './store'
 import { ExportSection } from './ExportSection'
+import { ImportSection } from './ImportSection'
 import { ThemeToggle } from './ThemeToggle'
 import './panel.css'
 
@@ -248,6 +249,7 @@ export function Panel() {
           </Button>
         </div>
       </Section>
+      <ImportSection />
       <Section title="Seed">
         <Slider
           label="Seed"

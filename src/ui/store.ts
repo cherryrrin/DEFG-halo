@@ -66,6 +66,8 @@ interface HaloState {
   choosePalette: (id: string) => void
   editStop: (index: number, hex: string) => void
   addPaletteStop: () => void
+  /** Use these colors (2 to 4) as the gradient: the colors of the shapes. */
+  applyStops: (stops: string[], name: string) => void
   removePaletteStop: (index: number) => void
   newSeed: () => void
 }
@@ -91,6 +93,10 @@ export const useHaloStore = create<HaloState>((set, get) => ({
   editStop: (index, hex) => {
     set({ paletteId: 'custom' })
     get().update((r) => ({ ...r, palette: setStop(r.palette, index, hex) }))
+  },
+  applyStops: (stops, name) => {
+    set({ paletteId: 'custom' })
+    get().update((r) => ({ ...r, palette: createPalette(name, stops.slice(0, 4)) }))
   },
   addPaletteStop: () => {
     set({ paletteId: 'custom' })

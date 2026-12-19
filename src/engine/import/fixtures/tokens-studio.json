@@ -1,0 +1,27 @@
+{
+  "core": {
+    "blue": {
+      "500": { "value": "#2563EB", "type": "color" },
+      "100": { "value": "#DBEAFE", "type": "color" }
+    },
+    "radius": { "value": "8", "type": "borderRadius" }
+  },
+  "light": { "surface": { "value": "{blue.100}", "type": "color" } },
+  "dark": {
+    "surface": { "value": "#0B1220", "type": "color" },
+    "accent": { "value": "{blue.500}", "type": "color" }
+  },
+  "$themes": [
+    {
+      "id": "l",
+      "name": "Light",
+      "selectedTokenSets": { "core": "source", "light": "enabled", "dark": "disabled" }
+    },
+    {
+      "id": "d",
+      "name": "Dark",
+      "selectedTokenSets": { "core": "source", "light": "disabled", "dark": "enabled" }
+    }
+  ],
+  "$metadata": { "tokenSetOrder": ["core", "light", "dark"] }
+}

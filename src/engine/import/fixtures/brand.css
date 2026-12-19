@@ -1,0 +1,21 @@
+/* A small brand sheet */
+:root {
+  --brand-red-500: #f6333f;
+  --brand-grey-900: rgb(28 28 30);
+  --surface-page: var(--brand-grey-900);
+  --text-link: var(--missing, #0af);
+  --radius: 8px;
+  --shadcn-bg: 222 47% 11%;
+  --bg: hsl(var(--shadcn-bg));
+}
+[data-theme='dark'] {
+  --surface-page: #000000;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-red-500: #ff6670;
+  }
+}
+.light {
+  --surface-page: #ffffff;
+}

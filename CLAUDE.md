@@ -67,7 +67,17 @@ Halo's own interface (panel, controls, pages) is styled with the DEFG design sys
 
 - **Export** (Export section of the panel, code in `src/engine/export.ts`): PNG at a chosen long side (1280 to 10240 px, same format as the artboard). Anything over 2048 px is drawn in 2048 px tiles and stitched; a test checks tiled and whole renders are pixel-identical. Bigger sizes are the same picture drawn finer (grain size scales with the image). Looping WebM is recorded in real time with MediaRecorder, one loop long (Breathe or Drift only). "Download recipe" saves the recipe JSON and "Open recipe" loads it.
 - **Shareable link** (`src/engine/share.ts`): the whole recipe, deflated and base64url-encoded, goes in the URL hash as `#r=...` (nothing is uploaded). It is restored on load; a damaged link shows a plain-language note and the default picture. Hash routes `#/swatches` and `#/styleguide` are unaffected.
-- Planned later, not built: importing a palette from a project's token zip.
+
+## Color import
+
+"Import colors" in the panel (`src/engine/import/`, UI in `src/ui/ImportSection.tsx` and `importStore.ts`) turns files into swatches. **Everything runs in the browser; files are never uploaded**, and only the final hex palette goes into the recipe (never a source image or file).
+
+- **Pictures** (JPG, PNG, WebP): scaled to 96 px, converted to OKLab/OKLCH, clustered into 5-8 dominant colors. Pixels count in proportion to their chroma so a big dull background doesn't dominate; near-duplicates are merged. Deterministic (no random starts).
+- **Tokens**: `.zip` (opened with jszip, zips in zips too), `.json` (Figma variable exports, W3C design tokens, Tokens Studio sets and themes) and `.css` custom properties. Aliases like `{red.500}` and `var(--x)` are followed to real colors (loops are cut). Modes (Light/Dark) come from Figma mode names, Tokens Studio themes or sets, and CSS selectors/media queries; colors without a mode are shared by every mode. Colors are grouped by scale or by token name.
+- **SVG**: fill, stroke and gradient stop colors, read as text (never inserted in the page).
+- **Paste box**: HEX (and rgb()/hsl()) lists. No CMYK.
+- **Auto-apply** (`roles.ts`): accent = most saturated, highlight = lightest vibrant, base = darkest quiet color on a dark canvas or lightest on a light one. The gradient stops are base, accent, highlight. "Use in this order" applies the switched-on swatches as arranged (up to 4).
+- Tests use fixtures in `src/engine/import/fixtures` and the real Figma export in `tokens/figma/defg` (tests only; the app never reads `/tokens`).
 
 ## Rules
 

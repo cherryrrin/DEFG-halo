@@ -24,6 +24,7 @@
     "@radix-ui/react-slider": "^1.7.1",
     "@radix-ui/react-switch": "^1.4.6",
     "culori": "^4.0.2",
+    "jszip": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
