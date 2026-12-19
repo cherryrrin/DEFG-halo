@@ -147,7 +147,6 @@ export function ImportSection() {
                         className="halo-chip"
                         aria-pressed={on}
                         aria-label={`${label} ${color.hex}`}
-                        title={`${label} ${color.hex}`}
                         style={{ background: color.hex }}
                         onClick={() => s.toggle(color.hex)}
                       />

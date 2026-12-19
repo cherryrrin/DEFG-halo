@@ -132,10 +132,14 @@ export function ExportSection() {
       <Button
         disabled={busy !== null || recipe.motion.mode === 'still'}
         onClick={saveWebm}
-        title={recipe.motion.mode === 'still' ? 'Pick Breathe or Drift first' : undefined}
       >
         {busy === 'webm' ? 'Recording…' : 'Record looping WebM'}
       </Button>
+      {recipe.motion.mode === 'still' && (
+        <p className="halo-note">
+          Pick Breathe or Drift in the Motion tab to record a loop.
+        </p>
+      )}
       <div className="halo-row">
         <Button onClick={saveRecipe}>Download recipe</Button>
         <Button onClick={() => fileInput.current?.click()}>Open recipe</Button>

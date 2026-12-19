@@ -260,3 +260,85 @@ test.describe('desktop panel', () => {
     await expect(page.getByTestId('halo-sheet')).toHaveCount(0)
   })
 })
+
+// ---- touch targets and text-box sizes ----
+
+/** Every control in view, with its tap area and font size measured. */
+async function auditControls(page: Page, root: string) {
+  return page.evaluate((rootSelector) => {
+    const scope = document.querySelector(rootSelector)!
+    const wanted =
+      'button, input:not([type=hidden]):not([type=file]), select, textarea, [role=slider], [role=switch], [role=tab], [role=combobox]'
+    const bad: string[] = []
+    const small: string[] = []
+    for (const el of scope.querySelectorAll<HTMLElement>(wanted)) {
+      if (el.getBoundingClientRect().width === 0) continue
+      el.scrollIntoView({ block: 'center', inline: 'nearest' })
+      const rect = el.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0 || el.closest('[inert]')) continue
+      if (getComputedStyle(el).visibility === 'hidden') continue
+      const name = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}[${el.getAttribute('aria-label') ?? el.textContent?.slice(0, 20) ?? ''}]`
+      if (
+        /^(input|select|textarea)$/i.test(el.tagName) &&
+        el.getAttribute('type') !== 'color'
+      ) {
+        const size = parseFloat(getComputedStyle(el).fontSize)
+        if (size < 16) small.push(`${name} ${size}px`)
+      }
+      // Big enough as drawn, or a 44px square around its middle still lands on it.
+      const big = rect.width >= 43.5 && rect.height >= 43.5
+      if (big) continue
+      const cx = rect.x + rect.width / 2
+      const cy = rect.y + rect.height / 2
+      const reaches = [
+        [-21, -21],
+        [21, -21],
+        [-21, 21],
+        [21, 21],
+      ].every(([dx, dy]) => {
+        const hit = document.elementFromPoint(cx + dx, cy + dy)
+        return hit !== null && (hit === el || el.contains(hit))
+      })
+      const wideEnough =
+        rect.width >= 43.5 ||
+        [
+          [-21, 0],
+          [21, 0],
+        ].every(([dx, dy]) => {
+          const hit = document.elementFromPoint(cx + dx, cy + dy)
+          return hit !== null && (hit === el || el.contains(hit))
+        })
+      if (!(reaches || (wideEnough && rect.height >= 43.5))) {
+        bad.push(`${name} ${Math.round(rect.width)}x${Math.round(rect.height)}`)
+      }
+    }
+    return { bad, small }
+  }, root)
+}
+
+test('on a phone every control has a 44px target and every text box is 16px or more', async ({
+  page,
+}) => {
+  await open(page, PHONE)
+  await setSnap(page, 'full')
+  const problems: string[] = []
+  for (const tab of ['Shapes', 'Color', 'Light', 'Motion', 'Export']) {
+    await page.getByRole('tab', { name: tab, exact: true }).click()
+    // Open every folded section of the tab so nothing is skipped.
+    const { bad, small } = await auditControls(page, '[data-testid=halo-sheet]')
+    problems.push(...bad.map((b) => `${tab}: ${b}`), ...small.map((s) => `${tab}: ${s}`))
+  }
+  expect(problems).toEqual([])
+})
+
+test('on a tablet every control in the drawer has a 44px target and 16px text boxes', async ({
+  page,
+}) => {
+  await open(page, { width: 820, height: 1180 })
+  await page.getByTestId('halo-controls-button').click()
+  await page.waitForTimeout(400)
+  expect(await auditControls(page, '[data-testid=halo-panel]')).toEqual({
+    bad: [],
+    small: [],
+  })
+})

@@ -1,0 +1,97 @@
+/*
+  Touch-friendly sizing. On touch screens and on anything narrower than a desktop, every
+  control gets a 44px target and every text box a font size of at least 16px (below that,
+  iPhones zoom the page when a box is focused). Desktop with a mouse keeps the compact sizes.
+  Nothing here depends on hover.
+*/
+@media (pointer: coarse), (max-width: 1023px) {
+  /* Buttons, boxes and menus */
+  .ctl-button,
+  .ctl-input,
+  .ctl-select-trigger,
+  .halo-grad-source {
+    height: var(--brand-scale-1100);
+    min-height: var(--brand-scale-1100);
+  }
+  .ctl-input,
+  .ctl-select-trigger,
+  .ctl-select-item,
+  .halo-grad-source,
+  .halo-link,
+  .halo-paste {
+    font-size: var(--responsive-paragraph-md-font-size);
+  }
+  .ctl-select-item {
+    min-height: var(--brand-scale-1100);
+  }
+  .ctl-row {
+    min-height: var(--brand-scale-1100);
+  }
+  .ctl-color-swatch {
+    width: var(--brand-scale-1100);
+    height: var(--brand-scale-1100);
+  }
+  .ctl-section-trigger {
+    min-height: var(--brand-scale-1100);
+  }
+  .halo-shape-row {
+    min-height: var(--brand-scale-1100);
+  }
+
+  /* Sliders: a tall touch strip. Sideways drags move the thumb, up and down still scroll. */
+  .ctl-slider {
+    height: var(--brand-scale-1100);
+    touch-action: pan-y;
+  }
+  .ctl-slider-thumb {
+    position: relative;
+    touch-action: none;
+  }
+  .ctl-slider-thumb::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--brand-scale-400));
+  }
+  .ctl-switch {
+    position: relative;
+  }
+  .ctl-switch::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--brand-scale-300)) 0;
+  }
+
+  /* Palette and import */
+  .halo-stop-handle {
+    width: var(--brand-scale-1100);
+  }
+  .halo-chip,
+  .halo-icon-button {
+    width: var(--brand-scale-1100);
+    height: var(--brand-scale-1100);
+  }
+
+  /* Gradient editor: the bar, its handles, and the rows */
+  .halo-grad-bar {
+    height: var(--brand-scale-1100);
+    touch-action: pan-y;
+  }
+  .halo-grad-handles {
+    top: var(--brand-scale-1100);
+  }
+  .halo-grad-handle {
+    touch-action: none;
+  }
+  .halo-grad-handle::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--brand-scale-400)) calc(-1 * var(--brand-scale-400));
+  }
+  .halo-grad-remove,
+  .halo-grad-num-input {
+    height: var(--brand-scale-1100);
+  }
+  .halo-grad-remove {
+    width: var(--brand-scale-1100);
+  }
+}

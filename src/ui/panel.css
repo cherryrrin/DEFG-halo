@@ -206,6 +206,8 @@
 }
 .halo-grad-bar-wrap {
   position: relative;
+  /* Room at both ends, so the end handles' touch areas aren't cut off by the panel. */
+  margin-inline: var(--brand-scale-300);
   padding-bottom: var(--brand-scale-600);
 }
 .halo-grad-bar {
