@@ -1,6 +1,16 @@
 {
   "name": "DEFG",
   "fullName": "Designed for Good",
+  "typography": {
+    "headings": {
+      "h1": { "fontFamily": "theFuture", "fontWeight": "Bold" },
+      "h2": { "fontFamily": "theFuture", "fontWeight": "Bold" },
+      "h3": { "fontFamily": "theFuture", "fontWeight": "Bold" },
+      "h4": { "fontFamily": "theFuture", "fontWeight": "Bold" },
+      "h5": { "fontFamily": "theFuture", "fontWeight": "Bold" },
+      "h6": { "fontFamily": "theFutureMono", "fontWeight": "Regular" }
+    }
+  },
   "palettes": [
     {
       "id": "defg-red",

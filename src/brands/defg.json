@@ -683,26 +683,44 @@
     },
     "headings": {
       "h1": {
+        "fontFamily": "The Future",
+        "fontFamilyToken": "theFuture",
+        "fontWeight": "Bold",
         "fontSize": 36,
         "lineHeight": 48
       },
       "h2": {
+        "fontFamily": "The Future",
+        "fontFamilyToken": "theFuture",
+        "fontWeight": "Bold",
         "fontSize": 32,
         "lineHeight": 40
       },
       "h3": {
+        "fontFamily": "The Future",
+        "fontFamilyToken": "theFuture",
+        "fontWeight": "Bold",
         "fontSize": 28,
         "lineHeight": 34
       },
       "h4": {
+        "fontFamily": "The Future",
+        "fontFamilyToken": "theFuture",
+        "fontWeight": "Bold",
         "fontSize": 24,
         "lineHeight": 28
       },
       "h5": {
+        "fontFamily": "The Future",
+        "fontFamilyToken": "theFuture",
+        "fontWeight": "Bold",
         "fontSize": 22,
         "lineHeight": 26
       },
       "h6": {
+        "fontFamily": "The Future Mono",
+        "fontFamilyToken": "theFutureMono",
+        "fontWeight": "Regular",
         "fontSize": 17,
         "lineHeight": 22
       }

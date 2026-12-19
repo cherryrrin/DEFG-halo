@@ -2,6 +2,7 @@ import { converter } from 'culori'
 import type {
   BrandFile,
   Color,
+  HeadingStyle,
   Mode,
   Oklch,
   Palette,
@@ -30,6 +31,10 @@ export interface TokenSources {
 export interface MappingConfig {
   name: string
   fullName: string
+  /** Which font each heading level uses. Figma doesn't say, so you choose here. */
+  typography: {
+    headings: Record<string, { fontFamily: string; fontWeight: string }>
+  }
   palettes: {
     id: string
     name: string
@@ -266,6 +271,42 @@ function readSizes(responsive: RawTree): {
   return { headings, paragraphs }
 }
 
+/** Add the font and weight you chose in mapping.json to each heading's Figma sizes. */
+function styleHeadings(
+  sizes: Record<string, TextSize>,
+  choices: MappingConfig['typography']['headings'] | undefined,
+  fontFamilies: Record<string, string>,
+  fontWeights: Record<string, string>,
+): Record<string, HeadingStyle> {
+  const result: Record<string, HeadingStyle> = {}
+  for (const [level, size] of Object.entries(sizes)) {
+    const choice = choices?.[level]
+    if (!choice) {
+      throw new Error(
+        `mapping.json: typography.headings has no entry for "${level}". Give it a fontFamily and fontWeight.`,
+      )
+    }
+    const family = fontFamilies[choice.fontFamily]
+    if (!family) {
+      throw new Error(
+        `mapping.json: ${level} uses the font "${choice.fontFamily}", which isn't in Brand. Available: ${Object.keys(fontFamilies).join(', ')}.`,
+      )
+    }
+    if (!(choice.fontWeight in fontWeights)) {
+      throw new Error(
+        `mapping.json: ${level} uses the weight "${choice.fontWeight}", which isn't in Brand. Available: ${Object.keys(fontWeights).join(', ')}.`,
+      )
+    }
+    result[level] = {
+      fontFamily: family,
+      fontFamilyToken: choice.fontFamily,
+      fontWeight: fontWeights[choice.fontWeight],
+      ...size,
+    }
+  }
+  return result
+}
+
 // ---------- palettes (your mapping file) ----------
 
 function resolvePaletteColor(
@@ -330,6 +371,10 @@ export function convertTokens(
     }
   }
 
+  const fontFamilies = readStrings(sources.brand, 'Font family')
+  const fontWeights = readStrings(sources.brand, 'Font weight')
+  const sizes = readSizes(sources.responsiveDesktop)
+
   const modes: Mode[] = ['light', 'dark']
   const background = {} as BrandFile['background']
   const text = {} as BrandFile['text']
@@ -351,9 +396,15 @@ export function convertTokens(
     background,
     text,
     typography: {
-      fontFamilies: readStrings(sources.brand, 'Font family'),
-      fontWeights: readStrings(sources.brand, 'Font weight'),
-      ...readSizes(sources.responsiveDesktop),
+      fontFamilies,
+      fontWeights,
+      headings: styleHeadings(
+        sizes.headings,
+        config.typography?.headings,
+        fontFamilies,
+        fontWeights,
+      ),
+      paragraphs: sizes.paragraphs,
     },
     palettes: buildPalettes(config, scales, foundation),
   }

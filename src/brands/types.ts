@@ -35,6 +35,16 @@ export interface TextSize {
   lineHeight: number
 }
 
+/** A heading's Desktop size (from Figma) plus the font you chose for it in mapping.json. */
+export interface HeadingStyle extends TextSize {
+  /** Display name, e.g. "The Future". */
+  fontFamily: string
+  /** The Figma token name for that font, e.g. "theFuture". */
+  fontFamilyToken: string
+  /** e.g. "Bold". */
+  fontWeight: string
+}
+
 export interface Palette {
   id: string
   name: string
@@ -62,7 +72,7 @@ export interface BrandFile {
     fontFamilies: Record<string, string>
     fontWeights: Record<string, string>
     /** Desktop sizes only, in pixels. */
-    headings: Record<string, TextSize>
+    headings: Record<string, HeadingStyle>
     paragraphs: Record<string, TextSize>
   }
   palettes: Palette[]

@@ -55,6 +55,14 @@ function mini(overrides: Partial<TokenSources> = {}): TokenSources {
 const config: MappingConfig = {
   name: 'Mini',
   fullName: 'Mini Brand',
+  typography: {
+    headings: Object.fromEntries(
+      ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((level) => [
+        level,
+        { fontFamily: 'theFuture', fontWeight: 'Regular' },
+      ]),
+    ),
+  },
   palettes: [
     {
       id: 'p',
@@ -125,6 +133,42 @@ describe('convertTokens', () => {
     expect(() => convertTokens('mini', mini(), bad)).toThrow(
       /palette "P" accent is "red\/999"/,
     )
+  })
+
+  it('stops when a heading uses a font that is not in Brand', () => {
+    const bad = {
+      ...config,
+      typography: {
+        headings: {
+          ...config.typography.headings,
+          h6: { fontFamily: 'comicSans', fontWeight: 'Regular' },
+        },
+      },
+    }
+    expect(() => convertTokens('mini', mini(), bad)).toThrow(
+      /h6 uses the font "comicSans".*Available: theFuture/,
+    )
+  })
+
+  it('stops when a heading uses a weight that is not in Brand', () => {
+    const bad = {
+      ...config,
+      typography: {
+        headings: {
+          ...config.typography.headings,
+          h1: { fontFamily: 'theFuture', fontWeight: 'Black' },
+        },
+      },
+    }
+    expect(() => convertTokens('mini', mini(), bad)).toThrow(/h1 uses the weight "Black"/)
+  })
+
+  it('stops when a heading has no font chosen', () => {
+    const { h6: _skip, ...rest } = config.typography.headings
+    void _skip
+    expect(() =>
+      convertTokens('mini', mini(), { ...config, typography: { headings: rest } }),
+    ).toThrow(/no entry for "h6"/)
   })
 
   it('stops when Surface/page is missing', () => {
@@ -202,8 +246,33 @@ describe('the real DEFG export', () => {
       'Regular',
       'Bold',
     ])
-    expect(brand.typography.headings.h1).toEqual({ fontSize: 36, lineHeight: 48 })
     expect(brand.typography.paragraphs.md).toEqual({ fontSize: 17, lineHeight: 24 })
+  })
+
+  it('has the heading styles: The Future Bold for H1-H5, The Future Mono for H6', () => {
+    const h = brand.typography.headings
+    const sizes = Object.fromEntries(
+      Object.entries(h).map(([level, s]) => [level, `${s.fontSize}/${s.lineHeight}`]),
+    )
+    expect(sizes).toEqual({
+      h1: '36/48',
+      h2: '32/40',
+      h3: '28/34',
+      h4: '24/28',
+      h5: '22/26',
+      h6: '17/22',
+    })
+    for (const level of ['h1', 'h2', 'h3', 'h4', 'h5']) {
+      expect(h[level]).toMatchObject({
+        fontFamily: 'The Future',
+        fontFamilyToken: 'theFuture',
+        fontWeight: 'Bold',
+      })
+    }
+    expect(h.h6).toMatchObject({
+      fontFamily: 'The Future Mono',
+      fontFamilyToken: 'theFutureMono',
+    })
   })
 
   it('has the three starter palettes with resolved colors', () => {
