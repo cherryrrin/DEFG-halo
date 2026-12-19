@@ -1,0 +1,17 @@
+.halo-panel {
+  position: fixed;
+  top: var(--brand-scale-300);
+  right: var(--brand-scale-300);
+  z-index: 1;
+  box-sizing: border-box;
+  width: 300px;
+  max-height: calc(100vh - 2 * var(--brand-scale-300));
+  overflow-y: auto;
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-md);
+  background: var(--surface-page);
+  color: var(--text-body);
+}
+.halo-panel > :last-child {
+  border-bottom: none;
+}

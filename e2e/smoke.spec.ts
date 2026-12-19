@@ -18,10 +18,11 @@ test('shows a full-screen animated gradient with a speed slider', async ({ page 
   const box = await canvas.boundingBox()
   expect(box).toMatchObject({ x: 0, y: 0, width: 1280, height: 720 })
 
-  // The panel and its one slider are there.
+  // The panel and its speed slider are there.
   const panel = page.getByTestId('halo-panel')
   await expect(panel).toBeVisible()
-  await expect(panel.getByText('speed')).toBeVisible()
+  const speed = panel.getByRole('slider', { name: 'Speed' })
+  await expect(speed).toBeVisible()
 
   // The gradient is moving: two frames a moment apart are not identical.
   const first = await canvas.screenshot()
@@ -31,9 +32,9 @@ test('shows a full-screen animated gradient with a speed slider', async ({ page 
   expect(second.equals(first)).toBe(false)
 
   // Setting the slider to 0 freezes it.
-  const speedInput = panel.locator('input[type="text"]').first()
-  await speedInput.fill('0')
-  await speedInput.press('Enter')
+  await speed.focus()
+  await speed.press('Home')
+  await expect(speed).toHaveAttribute('aria-valuenow', '0')
   await page.waitForTimeout(300)
   const frozenA = await canvas.screenshot()
   await page.waitForTimeout(600)

@@ -1,25 +1,28 @@
-import { useEffect, useRef } from 'react'
-import { Pane } from 'tweakpane'
+import { Section, Slider } from './controls'
 import { useHaloStore } from './store'
+import { ThemeToggle } from './ThemeToggle'
+import './panel.css'
 
-/** A Tweakpane panel with one slider. Scaffold only; see build step 4. */
+/** Halo's control panel, built from the themed controls. */
 export function Panel() {
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const pane = new Pane({ container: containerRef.current ?? undefined, title: 'Halo' })
-    const params = { speed: useHaloStore.getState().speed }
-    pane
-      .addBinding(params, 'speed', { min: 0, max: 5, step: 0.1 })
-      .on('change', (event) => useHaloStore.getState().setSpeed(event.value))
-    return () => pane.dispose()
-  }, [])
+  const speed = useHaloStore((state) => state.speed)
+  const setSpeed = useHaloStore((state) => state.setSpeed)
 
   return (
-    <div
-      ref={containerRef}
-      data-testid="halo-panel"
-      style={{ position: 'fixed', top: 12, right: 12, width: 260 }}
-    />
+    <aside className="halo-panel" data-testid="halo-panel" aria-label="Halo controls">
+      <Section title="Placeholder gradient">
+        <Slider
+          label="Speed"
+          value={speed}
+          onChange={setSpeed}
+          min={0}
+          max={5}
+          step={0.1}
+        />
+      </Section>
+      <Section title="Interface">
+        <ThemeToggle />
+      </Section>
+    </aside>
   )
 }

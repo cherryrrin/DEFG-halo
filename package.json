@@ -18,16 +18,19 @@
     "import-theme": "node scripts/import-theme.ts"
   },
   "dependencies": {
+    "@radix-ui/react-collapsible": "^1.2.6",
+    "@radix-ui/react-label": "^2.1.21",
+    "@radix-ui/react-select": "^2.5.1",
+    "@radix-ui/react-slider": "^1.7.1",
+    "@radix-ui/react-switch": "^1.4.6",
     "culori": "^4.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tweakpane": "^4.0.5",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
-    "@tweakpane/core": "^2.0.5",
     "@types/culori": "^4.0.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
