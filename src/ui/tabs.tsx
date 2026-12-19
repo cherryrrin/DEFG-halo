@@ -103,7 +103,6 @@ export function ShapesTab() {
     recipe,
     index,
     shape,
-    light,
     update,
     applyPreset,
     newSeed,
@@ -372,7 +371,6 @@ export function MotionTab() {
 }
 
 export function ExportTab() {
-  const {} = usePanelState()
   return (
     <>
       <ExportSection />

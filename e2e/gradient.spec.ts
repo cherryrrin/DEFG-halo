@@ -201,7 +201,11 @@ for (const base of ['dark', 'light'] as const) {
       },
       [base, FADE] as const,
     )
-    await expect(page.getByTestId('halo-canvas')).toHaveScreenshot(`fade-${base}.png`, {
+    const url = await page
+      .getByTestId('halo-canvas')
+      .evaluate((c: HTMLCanvasElement) => c.toDataURL('image/png'))
+    // The artboard's own pixels, so the window size can't change the result.
+    expect(Buffer.from(url.split(',')[1], 'base64')).toMatchSnapshot(`fade-${base}.png`, {
       maxDiffPixelRatio: 0.002,
     })
   })
