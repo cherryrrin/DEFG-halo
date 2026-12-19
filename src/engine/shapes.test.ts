@@ -1,3 +1,4 @@
+import { RAMP_SAMPLES, createRampStop, rampFromPalette, type Ramp } from './ramp'
 import { describe, expect, it } from 'vitest'
 import { compileRecipe } from './compile'
 import { createPalette } from './palette'
@@ -49,7 +50,7 @@ describe('shape types', () => {
       ] as ShapeKey[]) {
         expect(shape[key]).toBeTypeOf('number')
       }
-      expect(shape.color).toBeNull()
+      expect(shape.ramp.stops.length).toBeGreaterThanOrEqual(2)
     }
   })
 
@@ -66,13 +67,11 @@ describe('shape types', () => {
       sides: 99,
       sweep: -5,
       opacity: 4,
-      color: 99,
       x: NaN,
     })
     expect(wild.sides).toBe(8)
     expect(wild.sweep).toBe(SHAPE_LIMITS.sweep[0])
     expect(wild.opacity).toBe(1)
-    expect(wild.color).toBe(4)
     expect(wild.x).toBe(0.5)
     expect(clampShape({ type: 'nonsense' as ShapeType }).type).toBe('box')
     expect(clampShape({ sides: 4.6 }).sides).toBe(5)
@@ -138,16 +137,24 @@ describe('shape parameters reach the shader as pixels', () => {
 })
 
 describe('per-shape color, opacity and spread', () => {
-  it('a shape can use one palette color, and falls back if the stop is gone', () => {
+  it('each shape bakes its own gradient, and a link past the palette uses its last color', () => {
     const whole = compileRecipe(withShapes([createShape('box')]), '#000000').shapes[0]
       .ramp
-    const one = compileRecipe(withShapes([createShape('box', { color: 1 })]), '#000000')
+    const mine = rampFromPalette(['#FF0000', '#0000FF'])
+    const own = compileRecipe(
+      withShapes([
+        createShape('box', {
+          ramp: { ...mine, stops: mine.stops.map((s) => ({ ...s, link: null })) },
+        }),
+      ]),
+      '#000000',
+    ).shapes[0].ramp
+    expect(own).not.toEqual(whole)
+    expect(own).toHaveLength(RAMP_SAMPLES * 4)
+    const past = rampFromPalette(5)
+    const far = compileRecipe(withShapes([createShape('box', { ramp: past })]), '#000000')
       .shapes[0].ramp
-    const gone = compileRecipe(withShapes([createShape('box', { color: 3 })]), '#000000')
-      .shapes[0].ramp
-    expect(one).not.toEqual(whole)
-    expect(one).toHaveLength(16)
-    expect(gone).toEqual(whole)
+    expect(far).toHaveLength(RAMP_SAMPLES * 4)
   })
   it('passes opacity, spread and retention through for every shape', () => {
     const c = compileRecipe(
@@ -164,11 +171,19 @@ describe('per-shape color, opacity and spread', () => {
 })
 
 describe('recipes with several shapes', () => {
+  const fade: Ramp = {
+    space: 'oklch',
+    stops: [
+      createRampStop({ position: 0, link: 0 }),
+      createRampStop({ position: 0.5, link: null, color: '#FF8800', opacity: 0.6 }),
+      createRampStop({ position: 1, link: 2, opacity: 0 }),
+    ],
+  }
   const many = withShapes([
-    createShape('ring', { x: 0.3, color: 0 }),
+    createShape('ring', { x: 0.3, ramp: fade }),
     createShape('arc', { x: 0.7, sweep: 200, opacity: 0.6 }),
     createShape('polygon', { sides: 7, retention: 0.5 }),
-    createShape('blob', { irregularity: 0.9, color: 2 }),
+    createShape('blob', { irregularity: 0.9, ramp: { ...fade, space: 'srgb' } }),
   ])
 
   it('survive a save, a load and a share link', () => {
@@ -200,13 +215,13 @@ describe('recipes with several shapes', () => {
 })
 
 describe('switching type', () => {
-  it('keeps position, glow, color and opacity', () => {
+  it('keeps position, glow, gradient and opacity', () => {
     const ring = createShape('ring', {
       x: 0.2,
       y: 0.7,
       spread: 0.3,
       retention: 0.4,
-      color: 1,
+      ramp: rampFromPalette(['#112233', '#445566']),
       opacity: 0.5,
       rotation: 20,
     })
@@ -217,7 +232,7 @@ describe('switching type', () => {
       y: 0.7,
       spread: 0.3,
       retention: 0.4,
-      color: 1,
+      ramp: ring.ramp,
       opacity: 0.5,
       rotation: 20,
     })

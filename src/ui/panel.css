@@ -231,3 +231,150 @@
 .halo-stop-row[data-dragging] .halo-stop-handle {
   cursor: grabbing;
 }
+
+/* Glow gradient editor: a bar over a checkerboard, handles under it, a list of stops. */
+.halo-grad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-200);
+  padding-top: var(--brand-scale-200);
+}
+.halo-grad-bar-wrap {
+  position: relative;
+  padding-bottom: var(--brand-scale-600);
+}
+.halo-grad-bar {
+  position: relative;
+  height: var(--brand-scale-800);
+  box-sizing: border-box;
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-sm);
+  overflow: hidden;
+  cursor: copy;
+  /* The checkerboard that shows how see-through the gradient is. */
+  background-color: var(--surface-page);
+  background-image:
+    linear-gradient(45deg, var(--surface-default-grey) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--surface-default-grey) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--surface-default-grey) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--surface-default-grey) 75%);
+  background-size: var(--brand-scale-200) var(--brand-scale-200);
+  background-position:
+    0 0,
+    0 var(--brand-scale-100),
+    var(--brand-scale-100) calc(-1 * var(--brand-scale-100)),
+    calc(-1 * var(--brand-scale-100)) 0;
+}
+.halo-grad-fill {
+  position: absolute;
+  inset: 0;
+}
+.halo-grad-handles {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--brand-scale-800);
+  height: var(--brand-scale-600);
+}
+.halo-grad-handle {
+  position: absolute;
+  top: var(--brand-scale-50);
+  width: var(--brand-scale-400);
+  height: var(--brand-scale-450);
+  box-sizing: border-box;
+  padding: 0;
+  transform: translateX(-50%);
+  border: var(--alias-border-width-md) solid var(--border-default);
+  border-radius: var(--alias-border-radius-sm);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.halo-grad-handle[data-selected] {
+  border-color: var(--border-focus);
+  z-index: 1;
+}
+.halo-grad-handle[data-removing] {
+  opacity: 0.35;
+}
+.halo-grad-handle:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+.halo-grad-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-100);
+}
+.halo-grad-row {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-scale-100);
+  padding: var(--brand-scale-100);
+  border: var(--alias-border-width-sm) solid transparent;
+  border-radius: var(--alias-border-radius-sm);
+  background: var(--surface-page);
+}
+.halo-grad-row[data-selected] {
+  border-color: var(--border-focus);
+  background: var(--surface-default-grey-light);
+}
+.halo-grad-row[data-dragging] {
+  position: relative;
+  z-index: 2;
+}
+.halo-grad-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-100);
+  flex: 1;
+  min-width: 0;
+}
+.halo-grad-line {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-scale-100);
+}
+.halo-grad-line .ctl-color-hex {
+  flex: 1;
+  min-width: 0;
+}
+.halo-grad-source {
+  flex: 1;
+  min-width: 0;
+  height: var(--brand-scale-800);
+  font-family: var(--font-sans);
+  color: var(--text-body);
+}
+.halo-grad-num {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-scale-50);
+  flex: 1;
+  min-width: 0;
+  font-size: var(--responsive-paragraph-xsm-font-size);
+  color: var(--text-caption);
+}
+.halo-grad-num-input {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+}
+.halo-grad-remove {
+  flex: none;
+  width: var(--brand-scale-800);
+  height: var(--brand-scale-800);
+  padding: 0;
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-sm);
+  background: var(--surface-page);
+  color: var(--text-body);
+  cursor: pointer;
+}
+.halo-grad-remove:disabled {
+  color: var(--text-disabled);
+  border-color: var(--border-disabled);
+  cursor: not-allowed;
+}
+.halo-grad-remove:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+}

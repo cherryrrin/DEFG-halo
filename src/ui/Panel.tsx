@@ -18,6 +18,7 @@ import {
 } from '../engine/recipe'
 import { Button, Section, Select, Slider, Toggle } from './controls'
 import { brandPalettes, useHaloStore } from './store'
+import { GradientEditor } from './GradientEditor'
 import { StopList } from './StopList'
 import { ExportSection } from './ExportSection'
 import { ImportSection } from './ImportSection'
@@ -193,24 +194,7 @@ export function Panel() {
             <ShapeSlider key={`${index}-${key}`} name={key} />
           ),
         )}
-        <Select
-          label="Shape color"
-          value={
-            shape.color === null || shape.color >= stops.length
-              ? 'palette'
-              : String(shape.color)
-          }
-          onChange={(v) =>
-            updateShape(index, { color: v === 'palette' ? null : Number(v) })
-          }
-          options={[
-            { value: 'palette', label: 'Whole palette' },
-            ...stops.map((hex, i) => ({
-              value: String(i),
-              label: `Stop ${i + 1} (${hex})`,
-            })),
-          ]}
-        />
+        <GradientEditor shapeIndex={index} />
       </Section>
       <Section title="Aura">
         <Slider
@@ -279,7 +263,7 @@ export function Panel() {
           step={0.5}
         />
       </Section>
-      <Section title="Color">
+      <Section title="Palette colors">
         <Select
           label="Palette"
           value={paletteId}

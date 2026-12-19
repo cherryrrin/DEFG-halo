@@ -14,7 +14,7 @@ uniform vec4 uShapeA[MAX_SHAPES];  // center x, center y, rotation cos, rotation
 uniform vec4 uShapeB[MAX_SHAPES];  // type-specific sizes (see shapeDistance)
 uniform vec4 uShapeC[MAX_SHAPES];  // type, retention, spread, opacity
 uniform vec4 uShapeD[MAX_SHAPES];  // reference size, type-specific extras
-uniform vec3 uRamp[MAX_SHAPES * 16];  // each shape's colors, 16 samples
+uniform sampler2D uRampTex;        // each shape's glow colors: 256 samples a row, one row per shape
 uniform vec2 uLightCenter;
 uniform float uLightReach;
 uniform int uLayers;
@@ -192,12 +192,14 @@ vec3 oklabToSrgb(vec3 lab) {
   return toSrgb(clamp(c, 0.0, 1.0));
 }
 
-// A shape's colors, looked up from 0 (inside the shape) to 1 (outer edge of the glow).
-vec3 rampAt(int shape, float t) {
-  float x = clamp(t, 0.0, 1.0) * 15.0;
-  int i = int(min(floor(x), 14.0));
-  int at = shape * 16 + i;
-  return mix(uRamp[at], uRamp[at + 1], x - float(i));
+// A shape's glow colors, looked up from 0 (core) to 1 (outer fade). Each sample is
+// (OKLab L, a, b, opacity), already blended on the CPU, so no color math happens here.
+// The mix between two samples is done by hand so it works on any graphics card.
+vec4 rampAt(int shape, float t) {
+  float x = clamp(t, 0.0, 1.0) * 255.0;
+  int i = int(min(floor(x), 254.0));
+  return mix(texelFetch(uRampTex, ivec2(i, shape), 0),
+             texelFetch(uRampTex, ivec2(i + 1, shape), 0), x - float(i));
 }
 
 void main() {
@@ -245,7 +247,8 @@ void main() {
       falloff *= falloff;
       float weight = 1.0 / (1.0 + 0.85 * fk);
       float a = falloff * weight * opacity;
-      lab = mix(lab, srgbToOklab(rampAt(i, t)), a);
+      vec4 glow = rampAt(i, t);
+      lab = mix(lab, glow.rgb, a * glow.a);
     }
     float mask = (1.0 - smoothstep(0.0, 1.0, clamp(dist / (spread * 1.3), 0.0, 1.0))) * opacity;
     lightMask = max(lightMask, mask);

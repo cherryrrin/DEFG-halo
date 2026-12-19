@@ -8,7 +8,16 @@ A recipe holds a list of up to 6 **shapes**. Each shape generates a soft glowing
 
 - **Rounded box**: width, height, corner roundness. Circle and rectangle are **presets** of this one type (a circle is a square with full roundness; a rectangle is zero roundness). Don't build them as separate types.
 - **Ellipse**: width, height. **Capsule**: length, thickness. **Ring**: radius, thickness. **Arc**: radius, thickness, sweep angle. **Polygon**: 3 to 8 sides, size, roundness. **Blob**: size, irregularity (the lumps come from the recipe seed).
-- **Every type** also has position (x, y), rotation, shape retention (0 = the glow rounds off, 1 = the glow keeps the shape), spread, opacity and a palette color (the whole palette, or one stop).
+- **Every type** also has position (x, y), rotation, shape retention (0 = the glow rounds off, 1 = the glow keeps the shape), spread, opacity and a **glow gradient** (see below).
+
+## Glow gradients
+
+Each shape has a **ramp**: 2 to 8 stops from the core (0%) to the outer fade (100%). A stop has a position, a color and an opacity (0 = transparent), plus a midpoint that shifts where it meets the next stop. A stop's color is either **linked** to a palette color (palette changes reach it) or a **custom** color (typing a hex or using the picker detaches it). Stops stay sorted by position. Code is `src/engine/ramp.ts` (data, edits, baking, tests in `ramp.test.ts`) and `src/ui/GradientEditor.tsx`.
+
+- Colors are mixed in OKLCH by default (sRGB is an option). Opacity is handled as premultiplied, so fading to transparent keeps the stop's color: no gray or dark fringe on a dark or a light canvas.
+- The ramp is baked on the CPU into 256 samples of OKLab + opacity (cached) and sent to the shader as a small texture, one row per shape. The shader does no color math for the ramp.
+- In the list, dragging a row's handle moves colors and opacities between positions; positions stay fixed. In the **Palette colors** section, dragging reorders the palette itself: a ramp nobody edited (still "the palette, evenly spaced") follows the new order, and edited ramps keep their colors (links follow the colors). A ramp that is still the plain palette also gets longer or shorter when palette colors are added or removed.
+- Old recipes: a shape's old palette color setting becomes a ramp (whole palette: evenly spaced, fully opaque, linked stops; one stop: its three derived tones as custom stops).
 
 Shape code is in `src/engine/shapes.ts` (types, limits, defaults, migration), the distance functions are in `src/engine/shaders/aura.frag` (`shapeDistance`). Recipes saved before there were several shapes (one `shape` plus a `spread`) still load: they become one rounded box.
 

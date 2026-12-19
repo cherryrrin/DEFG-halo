@@ -76,8 +76,8 @@ describe('compileRecipe', () => {
     expect(corner).toBeCloseTo(hx)
   })
 
-  it('samples the palette into a 16 color ramp', () => {
-    expect(compileRecipe(recipe, '#000000').shapes[0].ramp).toHaveLength(16)
+  it("bakes each shape's gradient into a lookup table of 256 colors", () => {
+    expect(compileRecipe(recipe, '#000000').shapes[0].ramp).toHaveLength(256 * 4)
   })
 })
 
@@ -199,8 +199,13 @@ describe('retention and older recipes', () => {
       retention: 0.4,
       spread: 0.33,
       opacity: 1,
-      color: null,
     })
+    // The old palette-wide color becomes evenly spaced, fully solid stops linked to the palette.
+    const { stops } = loaded.shapes[0].ramp
+    expect(stops.map((s) => s.position)).toEqual(
+      stops.map((_, i) => i / (stops.length - 1)),
+    )
+    expect(stops.every((s) => s.opacity === 1 && s.link !== null)).toBe(true)
     expect('shape' in loaded).toBe(false)
     expect('spread' in loaded).toBe(false)
   })

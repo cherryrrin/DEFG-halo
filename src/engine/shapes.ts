@@ -1,9 +1,9 @@
 // The shapes of a picture. A recipe holds a list of them (up to 6), drawn in order, each
-// with its own type, sliders, glow (retention, spread), color and opacity. Every type
-// shares position, rotation, retention, spread, color and opacity; the rest of the
+// with its own type, sliders, glow (retention, spread), gradient and opacity. Every type
+// shares position, rotation, retention, spread, gradient and opacity; the rest of the
 // numbers depend on the type. Sizes are fractions of the artboard's shorter side.
 
-import { MAX_STOPS } from './color'
+import { clampRamp, rampFromPalette, type Ramp } from './ramp'
 
 export const MAX_SHAPES = 6
 
@@ -35,8 +35,8 @@ export interface ShapeLayer {
   spread: number
   /** 0 = invisible, 1 = full. */
   opacity: number
-  /** Which palette stop colors this shape (0 = first), or null for the whole palette. */
-  color: number | null
+  /** The glow's colors from the core (0%) to the outer fade (100%). */
+  ramp: Ramp
 
   // ---- type-specific ----
   /** box, ellipse */
@@ -60,7 +60,7 @@ export interface ShapeLayer {
   irregularity: number
 }
 
-export type ShapeKey = Exclude<keyof ShapeLayer, 'type' | 'color'>
+export type ShapeKey = Exclude<keyof ShapeLayer, 'type' | 'ramp'>
 
 export const SHAPE_LIMITS: Record<ShapeKey, readonly [number, number]> = {
   x: [0, 1],
@@ -126,7 +126,7 @@ export const DEFAULT_SHAPE: ShapeLayer = {
   retention: 0,
   spread: 0.5,
   opacity: 1,
-  color: null,
+  ramp: rampFromPalette(3),
   width: 0.4,
   height: 0.4,
   roundness: 1,
@@ -150,7 +150,7 @@ export function createShape(
 const POLYGON_ROUNDNESS = 0.15
 
 /**
- * Switch a shape to another type, keeping its position, glow, color and opacity. The one
+ * Switch a shape to another type, keeping its position, glow, gradient and opacity. The one
  * shared slider that means different things is roundness: a box starts round, a polygon
  * starts with crisp corners.
  */
@@ -185,10 +185,7 @@ export function clampShape(input: Partial<ShapeLayer>): ShapeLayer {
     out[key] = clampNumber(input[key], DEFAULT_SHAPE[key], SHAPE_LIMITS[key])
   }
   out.sides = Math.round(out.sides)
-  out.color =
-    typeof input.color === 'number' && Number.isFinite(input.color)
-      ? Math.min(MAX_STOPS - 1, Math.max(0, Math.round(input.color)))
-      : null
+  out.ramp = clampRamp(input.ramp, DEFAULT_SHAPE.ramp)
   return out
 }
 

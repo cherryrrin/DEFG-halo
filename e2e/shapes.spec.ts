@@ -25,6 +25,14 @@ async function setShapes(
   )
 }
 
+const OTHER_RAMP = {
+  space: 'oklch',
+  stops: [
+    { position: 0, opacity: 1, link: null, color: '#2255FF', midpoint: 0.5 },
+    { position: 1, opacity: 1, link: null, color: '#FF2288', midpoint: 0.5 },
+  ],
+}
+
 const panel = (page: Page) => page.getByTestId('halo-panel')
 
 test.beforeEach(async ({ page }) => {
@@ -42,7 +50,8 @@ const SAME = {
   retention: 0,
   rotation: 0,
   opacity: 1,
-  color: null,
+  // The default gradient (the helper keeps the previous shape's settings otherwise).
+  ramp: null,
 }
 const OWN: Record<string, object> = {
   box: { width: 0.5, height: 0.3, roundness: 0.3 },
@@ -68,7 +77,7 @@ test('every type draws something different from the others', async ({ page }) =>
   expect(seen.size).toBe(TYPES.length)
 })
 
-test('retention, rotation, position, spread, color and opacity work on every type', async ({
+test('retention, rotation, position, spread, gradient and opacity work on every type', async ({
   page,
 }) => {
   for (const type of TYPES) {
@@ -79,7 +88,7 @@ test('retention, rotation, position, spread, color and opacity work on every typ
       { rotation: 60 },
       { x: 0.3 },
       { spread: 0.15 },
-      { color: 1 },
+      { ramp: OTHER_RAMP },
       { opacity: 0.4 },
     ]) {
       await setShapes(page, [{ ...SAME, type, spread: 0.3, ...patch }], { seed: 7 })
@@ -122,7 +131,7 @@ test('the type dropdown shows each type its own sliders', async ({ page }) => {
     ]) {
       await expect(p.getByRole('slider', { name })).toBeVisible()
     }
-    await expect(p.getByRole('combobox', { name: 'Shape color' })).toBeVisible()
+    await expect(p.getByTestId('halo-gradient')).toBeVisible()
   }
 })
 
@@ -183,19 +192,6 @@ test('the Circle and Rectangle buttons change only the selected shape', async ({
   expect(shapes[1]).toMatchObject({ type: 'box', roundness: 0, x: 0.3 })
 })
 
-test('a shape can take one palette color, and the picture changes', async ({ page }) => {
-  const before = await pixelsOf(page)
-  const p = panel(page)
-  await p.getByRole('combobox', { name: 'Shape color' }).click()
-  await page.getByRole('option', { name: /Stop 2/ }).click()
-  expect(await pixelsOf(page)).not.toBe(before)
-  expect(
-    await page.evaluate(
-      () => (window as any).haloStore.getState().recipe.shapes[0].color,
-    ),
-  ).toBe(1)
-})
-
 // ---- old recipes, files and links ----
 test('a recipe file saved before several shapes existed opens and looks the same', async ({
   page,
@@ -249,8 +245,22 @@ test('a recipe with several shapes survives the shareable link and a recipe file
   await setShapes(
     page,
     [
-      { type: 'ring', x: 0.3, radius: 0.2, thickness: 0.06, color: 0, spread: 0.3 },
-      { type: 'blob', x: 0.65, size: 0.3, irregularity: 0.9, color: 2, opacity: 0.8 },
+      {
+        type: 'ring',
+        x: 0.3,
+        radius: 0.2,
+        thickness: 0.06,
+        ramp: OTHER_RAMP,
+        spread: 0.3,
+      },
+      {
+        type: 'blob',
+        x: 0.65,
+        size: 0.3,
+        irregularity: 0.9,
+        ramp: { ...OTHER_RAMP, space: 'srgb' },
+        opacity: 0.8,
+      },
       { type: 'arc', y: 0.7, sweep: 160, rotation: 40, retention: 0.4 },
       { type: 'polygon', x: 0.5, y: 0.3, sides: 7, size: 0.25 },
     ],

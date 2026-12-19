@@ -1,13 +1,6 @@
 import { create } from 'zustand'
 import { brands, defaultBrandId } from '../brands'
-import {
-  addStop,
-  createPalette,
-  moveStop,
-  removeStop,
-  setStop,
-  stopIndexAfterMove,
-} from '../engine/palette'
+import { addStop, createPalette, moveStop, removeStop, setStop } from '../engine/palette'
 import {
   applyShapePreset,
   changeShapeType,
@@ -23,6 +16,7 @@ import {
   type ShapePresetId,
 } from '../engine/recipe'
 import { MAX_STOPS } from '../engine/color'
+import { rampFromPalette, reconcileRamp, type PaletteChange } from '../engine/ramp'
 import { seededRandom } from '../engine/seed'
 import { readRecipeFromHash } from '../engine/share'
 
@@ -98,6 +92,22 @@ interface HaloState {
   newSeed: () => void
 }
 
+/** Swap in a new palette, and let each shape's gradient follow (see reconcileRamp). */
+function withPalette(
+  r: Recipe,
+  palette: Recipe['palette'],
+  change: PaletteChange,
+): Recipe {
+  return {
+    ...r,
+    palette,
+    shapes: r.shapes.map((shape) => ({
+      ...shape,
+      ramp: reconcileRamp(shape.ramp, r.palette.stops, palette.stops, change),
+    })),
+  }
+}
+
 export const useHaloStore = create<HaloState>((set, get) => ({
   recipe: start.recipe ?? createDefaultRecipe(brandPalettes[0].palette),
   paletteId: start.recipe ? paletteIdFor(start.recipe) : brandPalettes[0].id,
@@ -140,6 +150,7 @@ export const useHaloStore = create<HaloState>((set, get) => ({
       shapes: [
         ...r.shapes,
         createShape(type, {
+          ramp: rampFromPalette(get().recipe.palette.stops),
           x,
           y,
           width: 0.3,
@@ -198,7 +209,7 @@ export const useHaloStore = create<HaloState>((set, get) => ({
     const found = brandPalettes.find((p) => p.id === id)
     if (!found) return
     set({ paletteId: id })
-    get().update((r) => ({ ...r, palette: found.palette }))
+    get().update((r) => withPalette(r, found.palette, { kind: 'replace' }))
   },
   editStop: (index, hex) => {
     set({ paletteId: 'custom' })
@@ -206,30 +217,25 @@ export const useHaloStore = create<HaloState>((set, get) => ({
   },
   applyStops: (stops, name) => {
     set({ paletteId: 'custom' })
-    get().update((r) => ({
-      ...r,
-      palette: createPalette(name, stops.slice(0, MAX_STOPS)),
-    }))
+    get().update((r) =>
+      withPalette(r, createPalette(name, stops.slice(0, MAX_STOPS)), { kind: 'replace' }),
+    )
   },
   addPaletteStop: () => {
     set({ paletteId: 'custom' })
-    get().update((r) => ({ ...r, palette: addStop(r.palette) }))
+    get().update((r) => withPalette(r, addStop(r.palette), { kind: 'add' }))
   },
   removePaletteStop: (index) => {
     set({ paletteId: 'custom' })
-    get().update((r) => ({ ...r, palette: removeStop(r.palette, index) }))
+    get().update((r) =>
+      withPalette(r, removeStop(r.palette, index), { kind: 'remove', index }),
+    )
   },
   movePaletteStop: (from, to) => {
     set({ paletteId: 'custom' })
-    get().update((r) => ({
-      ...r,
-      palette: moveStop(r.palette, from, to),
-      shapes: r.shapes.map((shape) =>
-        shape.color === null
-          ? shape
-          : { ...shape, color: stopIndexAfterMove(shape.color, from, to) },
-      ),
-    }))
+    get().update((r) =>
+      withPalette(r, moveStop(r.palette, from, to), { kind: 'move', from, to }),
+    )
   },
   // Picking a seed is the one place randomness is allowed, and it is seeded by the old
   // seed, so "New seed" is repeatable too.

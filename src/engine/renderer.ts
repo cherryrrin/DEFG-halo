@@ -1,4 +1,5 @@
 import type { AuraUniforms } from './compile'
+import { RAMP_SAMPLES } from './ramp'
 import { MAX_SHAPES } from './shapes'
 import fragmentSource from './shaders/aura.frag?raw'
 
@@ -68,7 +69,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     b: loc('uShapeB[0]'),
     c: loc('uShapeC[0]'),
     d: loc('uShapeD[0]'),
-    ramp: loc('uRamp[0]'),
+    rampTex: loc('uRampTex'),
     lightCenter: loc('uLightCenter'),
     lightReach: loc('uLightReach'),
     layers: loc('uLayers'),
@@ -90,7 +91,16 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
   const bufB = new Float32Array(MAX_SHAPES * 4)
   const bufC = new Float32Array(MAX_SHAPES * 4)
   const bufD = new Float32Array(MAX_SHAPES * 4)
-  const bufRamp = new Float32Array(MAX_SHAPES * 16 * 3)
+  // The ramps live in a small texture: one row of RAMP_SAMPLES colors per shape.
+  const bufRamp = new Float32Array(MAX_SHAPES * RAMP_SAMPLES * 4)
+  const rampTexture = gl.createTexture()
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D, rampTexture)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.uniform1i(u.rampTex, 0)
 
   const drawRegion = (
     v: AuraUniforms,
@@ -120,14 +130,24 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
       bufB.set(shape.params, i * 4)
       bufC.set([shape.type, shape.retention, shape.spread, shape.opacity], i * 4)
       bufD.set(shape.extra, i * 4)
-      bufRamp.set(shape.ramp.flat(), i * 16 * 3)
+      bufRamp.set(shape.ramp, i * RAMP_SAMPLES * 4)
     })
     gl.uniform1i(u.count, Math.min(v.shapes.length, MAX_SHAPES))
     gl.uniform4fv(u.a, bufA)
     gl.uniform4fv(u.b, bufB)
     gl.uniform4fv(u.c, bufC)
     gl.uniform4fv(u.d, bufD)
-    gl.uniform3fv(u.ramp, bufRamp)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA32F,
+      RAMP_SAMPLES,
+      MAX_SHAPES,
+      0,
+      gl.RGBA,
+      gl.FLOAT,
+      bufRamp,
+    )
     gl.uniform2fv(u.lightCenter, v.lightCenter)
     gl.uniform1f(u.lightReach, v.lightReach)
     gl.uniform1i(u.layers, v.layers)
@@ -155,6 +175,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     },
     drawRegion,
     dispose() {
+      gl.deleteTexture(rampTexture)
       gl.deleteProgram(program)
     },
   }

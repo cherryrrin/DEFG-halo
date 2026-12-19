@@ -1,7 +1,6 @@
-import { buildRamp } from './color'
 import type { Rgb01 } from './color'
+import { bakeRamp } from './ramp'
 import { hexToRgb } from './hex'
-import { deriveStops, DEFAULT_DERIVE } from './color'
 import type { Recipe } from './recipe'
 import type { ShapeLayer, ShapeType } from './shapes'
 import { seededRandom, subSeed } from './seed'
@@ -25,8 +24,11 @@ export interface ShapeUniforms {
   retention: number
   spread: number
   opacity: number
-  /** The shape's colors from inside to outside: the palette, or one derived color. */
-  ramp: Rgb01[]
+  /**
+   * The shape's glow colors from the core to the outer fade, baked into RAMP_SAMPLES samples
+   * of [L, a, b, alpha] (OKLab, straight alpha).
+   */
+  ramp: Float32Array
 }
 
 export interface AuraUniforms {
@@ -226,11 +228,6 @@ export function compileRecipe(
   const lightAngle = ((light.angle + lightWobble) * Math.PI) / 180
 
   const stops = recipe.palette.stops
-  const fullRamp = buildRamp(stops)
-  const rampFor = (color: number | null): Rgb01[] =>
-    color === null || color >= stops.length
-      ? fullRamp
-      : buildRamp(deriveStops(stops[color], DEFAULT_DERIVE))
 
   let reach = 0
   const compiled = recipe.shapes.map((shape, i) => {
@@ -262,7 +259,7 @@ export function compileRecipe(
         retention: shape.retention,
         spread,
         opacity: shape.opacity,
-        ramp: rampFor(shape.color),
+        ramp: bakeRamp(shape.ramp, stops),
       } satisfies ShapeUniforms,
     }
   })

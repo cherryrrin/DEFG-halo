@@ -1,4 +1,6 @@
+import { DEFAULT_DERIVE, deriveStops } from './color'
 import { PALETTE_VERSION, validatePalette } from './palette'
+import { rampFromLegacyColor, rampFromPalette } from './ramp'
 import type { CanvasBase, Palette } from './palette'
 import {
   clampShape,
@@ -161,7 +163,7 @@ export function createDefaultRecipe(palette: Palette): Recipe {
     canvas: canvasFor('hero'),
     canvasBase: 'dark',
     palette,
-    shapes: [createShape('box')],
+    shapes: [createShape('box', { ramp: rampFromPalette(palette.stops) })],
     layers: 3,
     warp: 0.3,
     light: { angle: 135, softness: 0.5, intensity: 0.4 },
@@ -231,9 +233,20 @@ export function parseRecipe(text: string): Recipe {
   }
   const width = r.canvas!.width
   const height = r.canvas!.height
+  const palette = validatePalette({ ...r.palette, version: PALETTE_VERSION })
+  // Older recipes color a shape with "the whole palette" or one palette stop. They become
+  // a ramp: the palette's colors evenly spaced and fully solid (or the stop's three tones).
+  const withRamp = (shape: Partial<ShapeLayer> & { color?: number | null }) => ({
+    ...shape,
+    ramp:
+      shape.ramp ??
+      rampFromLegacyColor(shape.color, palette.stops, (hex) =>
+        deriveStops(hex, DEFAULT_DERIVE),
+      ),
+  })
   const shapes: ShapeLayer[] = legacy
-    ? [shapeFromLegacy(old.shape as Partial<ShapeLayer>, old.spread as number)]
-    : (r.shapes as Partial<ShapeLayer>[]).map(clampShape)
+    ? [shapeFromLegacy(withRamp(old.shape as Partial<ShapeLayer>), old.spread as number)]
+    : (r.shapes as Partial<ShapeLayer>[]).map((shape) => clampShape(withRamp(shape)))
   const rest = { ...(r as Recipe & { shape?: unknown; spread?: unknown }) }
   delete rest.shape
   delete rest.spread
@@ -246,6 +259,6 @@ export function parseRecipe(text: string): Recipe {
       duration: r.motion?.duration ?? 8,
       strength: r.motion?.strength ?? DEFAULT_MOTION_STRENGTH,
     },
-    palette: validatePalette({ ...r.palette, version: PALETTE_VERSION }),
+    palette,
   })
 }
