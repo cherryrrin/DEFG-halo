@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { expect, test, type Page } from '@playwright/test'
 
 // Renders the aura at a fixed seed and compares it with saved pictures. The picture is
@@ -5,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function setRecipe(page: Page, patch: Record<string, unknown>) {
   await page.evaluate((p) => {
-    const store = (window as any).haloStore // eslint-disable-line @typescript-eslint/no-explicit-any
+    const store = (window as any).haloStore
     store.getState().update((r: object) => ({ ...r, ...p }))
   }, patch)
 }
@@ -80,4 +81,88 @@ test('moving a slider changes the picture', async ({ page }) => {
   await slider.focus()
   await slider.press('End')
   expect((await pixels(page)).equals(before)).toBe(false)
+})
+
+const FORMATS = [
+  ['hero', 1280, 720],
+  ['story', 720, 1280],
+  ['square', 1000, 1000],
+  ['banner', 1600, 400],
+] as const
+
+for (const [id, width, height] of FORMATS) {
+  test(`the ${id} format sets the artboard to ${width} x ${height}`, async ({ page }) => {
+    await page.evaluate(
+      (f) => (window as any).haloStore.getState().setCanvasPreset(f),
+      id,
+    )
+    const size = await page
+      .getByTestId('halo-canvas')
+      .evaluate((c: HTMLCanvasElement) => [c.width, c.height])
+    expect(size).toEqual([width, height])
+  })
+}
+
+test('formats keep the same look (a circle stays a circle) and match saved pictures', async ({
+  page,
+}) => {
+  await setRecipe(page, SHAPES.circle)
+  for (const id of ['story', 'banner']) {
+    await page.evaluate(
+      (f) => (window as any).haloStore.getState().setCanvasPreset(f),
+      id,
+    )
+    expect(await pixels(page)).toMatchSnapshot(`format-${id}.png`, {
+      maxDiffPixelRatio: 0.002,
+    })
+  }
+})
+
+async function setMotion(page: Page, mode: string, phase: number | null) {
+  await page.evaluate(
+    ([m, ph]) => {
+      const store = (window as any).haloStore
+      store.getState().update((r: any) => ({ ...r, motion: { mode: m, duration: 8 } }))
+      store.getState().setPhase(ph)
+    },
+    [mode, phase] as const,
+  )
+}
+
+for (const mode of ['breathe', 'drift']) {
+  test(`${mode}: the loop's last frame is its first frame`, async ({ page }) => {
+    await setMotion(page, mode, 0)
+    const start = await pixels(page)
+    await setMotion(page, mode, 0.5)
+    expect((await pixels(page)).equals(start)).toBe(false)
+    await setMotion(page, mode, 1)
+    expect((await pixels(page)).equals(start)).toBe(true)
+  })
+
+  test(`${mode}: the same loop position renders the same pixels`, async ({ page }) => {
+    await setMotion(page, mode, 0.3)
+    const a = await pixels(page)
+    await setMotion(page, mode, 0.8)
+    await setMotion(page, mode, 0.3)
+    expect((await pixels(page)).equals(a)).toBe(true)
+  })
+}
+
+test('Still does not move, but Breathe moves with the clock', async ({ page }) => {
+  await setMotion(page, 'still', null)
+  const a = await pixels(page)
+  await page.waitForTimeout(500)
+  expect((await pixels(page)).equals(a)).toBe(true)
+
+  await setMotion(page, 'breathe', null)
+  const b = await pixels(page)
+  await page.waitForTimeout(700)
+  expect((await pixels(page)).equals(b)).toBe(false)
+})
+
+test('the panel offers the formats, motion and loop lengths', async ({ page }) => {
+  const panel = page.getByTestId('halo-panel')
+  await expect(panel.getByRole('combobox', { name: 'Format' })).toBeVisible()
+  await expect(panel.getByRole('combobox', { name: 'Motion' })).toBeVisible()
+  await expect(panel.getByRole('combobox', { name: 'Loop length' })).toBeDisabled()
 })

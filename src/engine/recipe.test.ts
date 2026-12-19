@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { compileRecipe } from './compile'
+import { breatheWave, compileRecipe, easeLoop } from './compile'
 import { createPalette } from './palette'
 import {
   applyShapePreset,
+  canvasFor,
+  CANVAS_PRESETS,
   clampRecipe,
   createDefaultRecipe,
   parseRecipe,
@@ -67,10 +69,7 @@ describe('compileRecipe', () => {
 
   it('sizes the shape from the shorter side, so a circle stays a circle', () => {
     const wide = compileRecipe(recipe, '#000000')
-    const tall = compileRecipe(
-      { ...recipe, canvas: { width: 720, height: 1280 } },
-      '#000000',
-    )
+    const tall = compileRecipe({ ...recipe, canvas: canvasFor('story') }, '#000000')
     expect(wide.half[0]).toBeCloseTo(wide.half[1])
     expect(tall.half).toEqual(wide.half)
     expect(wide.radius).toBeCloseTo(wide.half[0])
@@ -86,5 +85,80 @@ describe('seeds', () => {
     expect(subSeed(7, 'warp')).toBe(subSeed(7, 'warp'))
     expect(subSeed(7, 'warp')).not.toBe(subSeed(7, 'grain'))
     expect(subSeed(7, 'warp')).toBeLessThan(2 ** 31)
+  })
+})
+
+describe('canvas formats', () => {
+  it('offers hero, story, square and banner with the right shapes', () => {
+    const ratio = (id: keyof typeof CANVAS_PRESETS) =>
+      CANVAS_PRESETS[id].width / CANVAS_PRESETS[id].height
+    expect(ratio('hero')).toBeCloseTo(16 / 9, 2)
+    expect(ratio('story')).toBeCloseTo(9 / 16, 2)
+    expect(ratio('square')).toBe(1)
+    expect(ratio('banner')).toBe(4)
+  })
+
+  it('keeps the format through save and load, and spots custom sizes', () => {
+    const story = { ...recipe, canvas: canvasFor('story') }
+    expect(parseRecipe(serializeRecipe(story)).canvas.preset).toBe('story')
+    const odd = {
+      ...recipe,
+      canvas: { preset: 'custom' as const, width: 800, height: 500 },
+    }
+    expect(parseRecipe(serializeRecipe(odd)).canvas.preset).toBe('custom')
+  })
+
+  it('reads old recipes without motion as Still', () => {
+    const old = JSON.parse(serializeRecipe(recipe))
+    delete old.motion
+    expect(parseRecipe(JSON.stringify(old)).motion.mode).toBe('still')
+  })
+})
+
+describe('motion', () => {
+  const breathe = { ...recipe, motion: { mode: 'breathe' as const, duration: 8 } }
+  const drift = { ...recipe, motion: { mode: 'drift' as const, duration: 8 } }
+
+  it('Still ignores the loop position', () => {
+    expect(compileRecipe(recipe, '#000000', 0.37)).toEqual(
+      compileRecipe(recipe, '#000000', 0),
+    )
+  })
+
+  it.each([breathe, drift])(
+    'loops seamlessly ($motion.mode): the end is the start',
+    (r) => {
+      expect(compileRecipe(r, '#000000', 1)).toEqual(compileRecipe(r, '#000000', 0))
+      const near = compileRecipe(r, '#000000', 0.9999)
+      const start = compileRecipe(r, '#000000', 0)
+      expect(near.spread).toBeCloseTo(start.spread, 1)
+      expect(near.warpShift[0]).toBeCloseTo(start.warpShift[0], 0)
+    },
+  )
+
+  it('is repeatable: the same loop position gives the same numbers', () => {
+    expect(compileRecipe(drift, '#000000', 0.42)).toEqual(
+      compileRecipe(drift, '#000000', 0.42),
+    )
+  })
+
+  it('Breathe grows and shrinks the glow, Drift slides the wobble', () => {
+    const spreads = [0, 0.25, 0.5, 0.75].map(
+      (p) => compileRecipe(breathe, '#000000', p).spread,
+    )
+    expect(Math.max(...spreads)).toBeGreaterThan(Math.min(...spreads))
+    expect(compileRecipe(drift, '#000000', 0.25).warpShift).not.toEqual(
+      compileRecipe(drift, '#000000', 0).warpShift,
+    )
+  })
+
+  it('easing never runs backwards and stays in range', () => {
+    let last = -Infinity
+    for (let i = 0; i <= 200; i++) {
+      const u = easeLoop(i / 200)
+      expect(u).toBeGreaterThan(last)
+      last = u
+      expect(Math.abs(breatheWave(i / 200))).toBeLessThanOrEqual(1 + 1e-9)
+    }
   })
 })

@@ -59,6 +59,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     warpAmount: loc('uWarpAmount'),
     warpScale: loc('uWarpScale'),
     warpSeed: loc('uWarpSeed'),
+    warpShift: loc('uWarpShift'),
     lightDir: loc('uLightDir'),
     lightSoftness: loc('uLightSoftness'),
     lightIntensity: loc('uLightIntensity'),
@@ -89,6 +90,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
       gl.uniform1f(u.warpAmount, v.warpAmount)
       gl.uniform1f(u.warpScale, v.warpScale)
       gl.uniform1ui(u.warpSeed, v.warpSeed)
+      gl.uniform2fv(u.warpShift, v.warpShift)
       gl.uniform2fv(u.lightDir, v.lightDir)
       gl.uniform1f(u.lightSoftness, v.lightSoftness)
       gl.uniform1f(u.lightIntensity, v.lightIntensity)

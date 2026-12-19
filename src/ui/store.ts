@@ -3,6 +3,8 @@ import { brands, defaultBrandId } from '../brands'
 import { addStop, createPalette, removeStop, setStop } from '../engine/palette'
 import {
   applyShapePreset,
+  canvasFor,
+  type CanvasPresetId,
   clampRecipe,
   createDefaultRecipe,
   type Recipe,
@@ -25,6 +27,10 @@ export function canvasBaseHex(recipe: Recipe): string {
 
 interface HaloState {
   recipe: Recipe
+  /** Loop position (0 to 1) to hold the picture at. Null = follow the clock. For tests. */
+  phase: number | null
+  setPhase: (phase: number | null) => void
+  setCanvasPreset: (id: CanvasPresetId) => void
   /** Which brand palette is selected, or 'custom' once a color was edited. */
   paletteId: string
   /** Replace the recipe with a changed copy; numbers are kept in range. */
@@ -40,6 +46,9 @@ interface HaloState {
 export const useHaloStore = create<HaloState>((set, get) => ({
   recipe: createDefaultRecipe(brandPalettes[0].palette),
   paletteId: brandPalettes[0].id,
+  phase: null,
+  setPhase: (phase) => set({ phase }),
+  setCanvasPreset: (id) => get().update((r) => ({ ...r, canvas: canvasFor(id) })),
   update: (change) => set({ recipe: clampRecipe(change(get().recipe)) }),
   applyPreset: (id) =>
     get().update((r) => ({ ...r, shape: applyShapePreset(r.shape, id) })),

@@ -1,5 +1,13 @@
 import { MAX_STOPS, MIN_STOPS } from '../engine/color'
-import { LIMITS, type Recipe } from '../engine/recipe'
+import {
+  CANVAS_PRESETS,
+  LIMITS,
+  LOOP_DURATIONS,
+  MOTION_MODES,
+  type CanvasPresetId,
+  type MotionMode,
+  type Recipe,
+} from '../engine/recipe'
 import { Button, ColorField, Section, Select, Slider, Toggle } from './controls'
 import { brandPalettes, useHaloStore } from './store'
 import { ThemeToggle } from './ThemeToggle'
@@ -12,7 +20,7 @@ const deg = (v: number) => `${Math.round(v)}°`
 export function Panel() {
   const recipe = useHaloStore((s) => s.recipe)
   const paletteId = useHaloStore((s) => s.paletteId)
-  const { update, applyPreset, choosePalette, editStop, newSeed } =
+  const { update, applyPreset, choosePalette, editStop, newSeed, setCanvasPreset } =
     useHaloStore.getState()
   const { addPaletteStop, removePaletteStop } = useHaloStore.getState()
 
@@ -31,6 +39,51 @@ export function Panel() {
 
   return (
     <aside className="halo-panel" data-testid="halo-panel" aria-label="Halo controls">
+      <Section title="Canvas">
+        <Select
+          label="Format"
+          value={recipe.canvas.preset}
+          onChange={(id) => setCanvasPreset(id as CanvasPresetId)}
+          options={[
+            ...(Object.keys(CANVAS_PRESETS) as CanvasPresetId[]).map((id) => ({
+              value: id,
+              label: CANVAS_PRESETS[id].label,
+            })),
+            ...(recipe.canvas.preset === 'custom'
+              ? [{ value: 'custom', label: 'Custom size' }]
+              : []),
+          ]}
+        />
+        <Toggle
+          label="Dark canvas"
+          checked={recipe.canvasBase === 'dark'}
+          onChange={(dark) =>
+            update((r) => ({ ...r, canvasBase: dark ? 'dark' : 'light' }))
+          }
+        />
+      </Section>
+      <Section title="Motion">
+        <Select
+          label="Motion"
+          value={recipe.motion.mode}
+          onChange={(mode) =>
+            update((r) => ({ ...r, motion: { ...r.motion, mode: mode as MotionMode } }))
+          }
+          options={MOTION_MODES.map((m) => ({ value: m.id, label: m.label }))}
+        />
+        <Select
+          label="Loop length"
+          value={String(recipe.motion.duration)}
+          disabled={recipe.motion.mode === 'still'}
+          onChange={(v) =>
+            update((r) => ({ ...r, motion: { ...r.motion, duration: Number(v) } }))
+          }
+          options={LOOP_DURATIONS.map((d) => ({
+            value: String(d),
+            label: `${d} seconds`,
+          }))}
+        />
+      </Section>
       <Section title="Shape">
         <div className="halo-row">
           <Button onClick={() => applyPreset('circle')}>Circle</Button>
@@ -193,13 +246,6 @@ export function Panel() {
             Remove last
           </Button>
         </div>
-        <Toggle
-          label="Dark canvas"
-          checked={recipe.canvasBase === 'dark'}
-          onChange={(dark) =>
-            update((r) => ({ ...r, canvasBase: dark ? 'dark' : 'light' }))
-          }
-        />
       </Section>
       <Section title="Seed">
         <Slider

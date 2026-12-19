@@ -65,7 +65,7 @@ Halo's own interface (panel, controls, pages) is styled with the DEFG design sys
 
 ## Rules
 
-1. **Deterministic output.** Same seed + same recipe must always render identically. All randomness comes from the seed (use a seeded PRNG, never `Math.random()` or time-based values in the render path). A "recipe" is the full set of parameters: shape, colors, texture, seed. Keep it serializable so it can be saved and reloaded.
+1. **Deterministic output.** Same seed + same recipe must always render identically. All randomness comes from the seed (use a seeded PRNG, never `Math.random()` or time-based values in the render path). A "recipe" is the full set of parameters: shape, colors, texture, seed. Keep it serializable so it can be saved and reloaded. Motion (Still, Breathe, Drift, plus loop length) is part of the recipe. The engine never reads a clock: it draws the recipe at a **loop position** (`phase`, 0 to 1) that the UI supplies, and phase 1 is the same frame as phase 0, so loops are seamless. Same recipe + same phase = same pixels.
 2. **Brand colors first.** Default colors come from the brand JSON in `/src/brands`, which is generated from Figma (see Brand tokens). A custom color picker is a secondary mode, not the default. Don't hardcode brand colors in components or shaders, and don't read `/tokens` from the app.
 3. **No CMYK input.** Color input is screen-based only (brand tokens, hex, RGB). Don't add CMYK fields or conversions.
 4. **Blend in OKLCH** via culori, so gradients stay smooth and don't go muddy.

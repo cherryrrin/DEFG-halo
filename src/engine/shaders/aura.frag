@@ -17,6 +17,7 @@ uniform int uLayers;
 uniform float uWarpAmount;
 uniform float uWarpScale;
 uniform uint uWarpSeed;
+uniform vec2 uWarpShift;
 uniform vec2 uLightDir;
 uniform float uLightSoftness;
 uniform float uLightIntensity;
@@ -58,7 +59,7 @@ float valueNoise(vec2 p, uint seed) {
 
 // Two octaves of noise as an offset vector, -1..1 per axis.
 vec2 warpOffset(vec2 p, uint seed) {
-  vec2 q = p / uWarpScale + 64.0;
+  vec2 q = (p + uWarpShift) / uWarpScale + 64.0;
   float nx = valueNoise(q, seed) * 0.65 + valueNoise(q * 2.1 + 7.3, seed + 11u) * 0.35;
   float ny = valueNoise(q + 31.7, seed + 5u) * 0.65 + valueNoise(q * 2.1 - 4.1, seed + 17u) * 0.35;
   return vec2(nx, ny) * 2.0 - 1.0;
