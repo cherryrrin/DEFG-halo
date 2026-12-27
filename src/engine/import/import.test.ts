@@ -14,7 +14,7 @@ import {
   readPastedColors,
   uniqueHexes,
 } from './index'
-import { assignRoles, autoPalette } from './roles'
+import { assignRoles, autoPalette, bestColors } from './roles'
 import { parseSvgColors } from './svg'
 
 const here = import.meta.dirname
@@ -315,5 +315,43 @@ describe('roles', () => {
     const { roles } = autoPalette(uniqueHexes(result.colors), 'dark')
     expect(roles.accent).toBeTruthy()
     expect(roles.base).toBeTruthy()
+  })
+})
+
+describe('bestColors', () => {
+  const sample = [
+    '#101010',
+    '#EEEEEE',
+    '#F6333F',
+    '#FBADB2',
+    '#2563EB',
+    '#16A34A',
+    '#FACC15',
+  ]
+  it('gives 3 to 5 colors: the three roles, plus clearly different extras', () => {
+    const best = bestColors(sample, 'dark')
+    expect(best.length).toBeGreaterThanOrEqual(4)
+    expect(best.length).toBeLessThanOrEqual(5)
+    expect(new Set(best).size).toBe(best.length)
+    const { roles } = autoPalette(sample, 'dark')
+    expect(best[0]).toBe(roles.base)
+    expect(best.at(-2)).toBe(roles.accent)
+    expect(best.at(-1)).toBe(roles.highlight)
+  })
+  it('is the old three-color result when there are only three colors', () => {
+    expect(bestColors(['#101010', '#F6333F', '#FBADB2'], 'dark')).toEqual([
+      '#101010',
+      '#F6333F',
+      '#FBADB2',
+    ])
+  })
+  it('skips colors that look the same, and is repeatable', () => {
+    const twins = ['#101010', '#F6333F', '#FBADB2', '#F7343F', '#F6343F']
+    expect(bestColors(twins, 'dark')).toHaveLength(3)
+    expect(bestColors(sample, 'dark')).toEqual(bestColors([...sample].reverse(), 'dark'))
+  })
+  it('gives fewer when there are fewer colors', () => {
+    expect(bestColors(['#101010', '#F6333F'], 'dark')).toHaveLength(2)
+    expect(bestColors(['#F6333F'], 'dark').length).toBeLessThan(2)
   })
 })

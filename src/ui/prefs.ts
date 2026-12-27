@@ -4,6 +4,16 @@ import { create } from 'zustand'
 // is part of the recipe: it never changes the picture, only how the interface behaves.
 
 const FADE_KEY = 'halo-fade-while-adjusting'
+const ADVANCED_KEY = 'halo-advanced-open'
+
+function readAdvanced(): Record<string, boolean> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ADVANCED_KEY) ?? '{}')
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
 
 function readFade(): boolean {
   try {
@@ -19,6 +29,9 @@ interface PrefsState {
   setFadeWhileAdjusting: (on: boolean) => void
   /** True from touching a slider or gradient handle until letting go. */
   adjusting: boolean
+  /** Which sections' "Advanced" parts are open. Closed unless set; remembered between visits. */
+  advancedOpen: Record<string, boolean>
+  setAdvancedOpen: (id: string, open: boolean) => void
 }
 
 export const usePrefs = create<PrefsState>((set) => ({
@@ -32,6 +45,16 @@ export const usePrefs = create<PrefsState>((set) => ({
     set({ fadeWhileAdjusting: on })
   },
   adjusting: false,
+  advancedOpen: readAdvanced(),
+  setAdvancedOpen: (id, open) => {
+    const next = { ...usePrefs.getState().advancedOpen, [id]: open }
+    try {
+      localStorage.setItem(ADVANCED_KEY, JSON.stringify(next))
+    } catch {
+      // Private mode: the choice just doesn't stick.
+    }
+    set({ advancedOpen: next })
+  },
 }))
 
 /**

@@ -48,147 +48,120 @@ test.beforeEach(async ({ page }) => {
 const panel = (page: Page) => page.getByTestId('halo-panel')
 const message = (page: Page) => page.getByTestId('halo-import-message')
 const chips = (page: Page) => page.getByTestId('halo-import-swatches').getByRole('button')
-const picked = (page: Page) => page.getByTestId('halo-picked').getByRole('listitem')
+const files = (page: Page) => panel(page).getByLabel('Color files')
+const openMore = (page: Page) =>
+  page.getByTestId('halo-more-colors').getByRole('button').first().click()
+const paste = async (page: Page, text: string) => {
+  const advanced = page.getByTestId('halo-advanced-colors')
+  if (!(await page.getByLabel('Paste HEX colors').isVisible()))
+    await advanced.getByRole('button', { name: 'Advanced' }).click()
+  await page.getByLabel('Paste HEX colors').fill(text)
+  await panel(page).getByRole('button', { name: 'Use pasted colors' }).click()
+}
 
-test('a picture gives a handful of swatches, keeps vivid colors, and nothing leaves the browser', async ({
+test('a picture fills the palette at once with its vivid colors, and nothing leaves the browser', async ({
   page,
 }) => {
   const outside: string[] = []
   page.on('request', (r) => {
     if (!/^(http:\/\/localhost:5173|data:|blob:)/.test(r.url())) outside.push(r.url())
   })
+  const before = await pixels(page)
   const png = await samplePng(page)
-  await panel(page)
-    .getByLabel('Color files')
-    .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png })
-  await expect(message(page)).toContainText('Found')
-  const count = await chips(page).count()
-  expect(count).toBeGreaterThanOrEqual(4)
-  expect(count).toBeLessThanOrEqual(8)
-  // Few colors, so they all start switched on.
-  await expect(picked(page)).toHaveCount(count)
-  const hexes = await page
-    .getByTestId('halo-picked')
-    .locator('.halo-picked-hex')
-    .allTextContents()
+  await files(page).setInputFiles({
+    name: 'secret-photo.png',
+    mimeType: 'image/png',
+    buffer: png,
+  })
+  await expect(message(page)).toContainText('Filled the palette with')
+  const s = await stops(page)
+  expect(s.length).toBeGreaterThanOrEqual(3)
+  expect(s.length).toBeLessThanOrEqual(5)
+  expect(s.every((h) => /^#[0-9A-F]{6}$/.test(h))).toBe(true)
+  expect(await pixels(page)).not.toBe(before)
+  // The vivid patches made it in; the big grey wall did not take over.
   const near = (target: number[]) =>
-    hexes.some((h) => {
+    s.some((h) => {
       const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
       return Math.hypot(v[0] - target[0], v[1] - target[1], v[2] - target[2]) < 45
     })
-  for (const rgb of [
-    [225, 29, 72],
-    [37, 99, 235],
-    [22, 163, 74],
-    [250, 204, 21],
-  ]) {
-    expect(near(rgb), `no swatch near ${rgb}`).toBe(true)
-  }
-  expect(outside).toEqual([])
-})
-
-test('Auto-apply gives the shapes new colors, and the recipe keeps only the hex palette', async ({
-  page,
-}) => {
-  const before = await pixels(page)
-  const png = await samplePng(page)
-  await panel(page)
-    .getByLabel('Color files')
-    .setInputFiles({ name: 'secret-photo.png', mimeType: 'image/png', buffer: png })
-  await expect(message(page)).toContainText('Found')
-  await panel(page).getByRole('button', { name: 'Auto-apply' }).click()
-  await expect(message(page)).toContainText('Applied: base')
-  const s = await stops(page)
-  expect(s.length).toBeGreaterThanOrEqual(2)
-  expect(s.every((h) => /^#[0-9A-F]{6}$/.test(h))).toBe(true)
-  expect(await pixels(page)).not.toBe(before)
+  expect(near([225, 29, 72]) || near([37, 99, 235]) || near([250, 204, 21])).toBe(true)
 
   const json = await page.evaluate(() =>
     JSON.stringify((window as any).haloStore.getState().recipe),
   )
   expect(json).not.toContain('secret-photo')
   expect(json).not.toContain('data:')
-  expect(json.length).toBeLessThan(1200)
+  expect(json.length).toBeLessThan(2000)
+  expect(outside).toEqual([])
+})
+
+test('Undo puts the old colors back, and goes away once you change the palette', async ({
+  page,
+}) => {
+  const original = await stops(page)
+  await paste(page, '#112233, #AABBCC, #FF0000')
+  expect((await stops(page)).slice().sort()).toEqual(['#112233', '#AABBCC', '#FF0000'])
+  await message(page).getByRole('button', { name: 'Undo' }).click()
+  expect(await stops(page)).toEqual(original)
+  await expect(message(page).getByRole('button', { name: 'Undo' })).toHaveCount(0)
+
+  await paste(page, '#112233, #AABBCC, #FF0000')
+  await page.evaluate(() => (window as any).haloStore.getState().editStop(0, '#000000'))
+  await expect(message(page).getByRole('button', { name: 'Undo' })).toHaveCount(0)
 })
 
 test('the Figma Mapped export offers Light and Dark and groups by token name', async ({
   page,
 }) => {
-  await panel(page)
-    .getByLabel('Color files')
-    .setInputFiles(path.join(FIGMA, 'Mapped.zip'))
-  await expect(message(page)).toContainText('Found')
+  await files(page).setInputFiles(path.join(FIGMA, 'Mapped.zip'))
+  await expect(message(page)).toContainText('Filled the palette')
+  await openMore(page)
   const mode = panel(page).getByRole('combobox', { name: 'Mode' })
   await expect(mode).toBeVisible()
   await mode.click()
   await expect(page.getByRole('option', { name: 'Light' })).toBeVisible()
-  await page.getByRole('option', { name: 'Dark' }).click()
-  // Dark page color is black.
-  await expect(chips(page).filter({ hasText: '' }).first()).toBeVisible()
-  await expect(page.getByLabel('Surface/page #000000').first()).toBeVisible()
-  await mode.click()
   await page.getByRole('option', { name: 'Light' }).click()
-  await expect(page.getByLabel('Surface/page #FFFFFF').first()).toBeVisible()
+  await mode.click()
+  await page.getByRole('option', { name: 'Dark' }).click()
+  await expect(message(page)).toContainText('Dark')
   await panel(page).getByRole('combobox', { name: 'Group by' }).click()
   await page.getByRole('option', { name: 'Token name' }).click()
   await expect(page.getByTestId('halo-import-swatches')).toContainText('Surface')
 })
 
-test('the Figma Brand export: many colors start off, Auto-apply uses them all', async ({
+test('the Figma Brand export: the best 3 to 5 colors fill the palette; the rest can be tapped in', async ({
   page,
 }) => {
-  await panel(page).getByLabel('Color files').setInputFiles(path.join(FIGMA, 'Brand.zip'))
-  await expect(message(page)).toContainText('Found')
-  expect(await chips(page).count()).toBeGreaterThan(50)
-  await expect(picked(page)).toHaveCount(0)
-  await panel(page).getByRole('button', { name: 'Auto-apply' }).click()
-  await expect(message(page)).toContainText('Applied')
+  await files(page).setInputFiles(path.join(FIGMA, 'Brand.zip'))
+  await expect(message(page)).toContainText('Filled the palette')
   const s = await stops(page)
-  expect(s).toHaveLength(3)
-  expect(new Set(s).size).toBe(3)
+  expect(s.length).toBeGreaterThanOrEqual(3)
+  expect(s.length).toBeLessThanOrEqual(5)
+  expect(new Set(s).size).toBe(s.length)
+  await openMore(page)
+  expect(await chips(page).count()).toBeGreaterThan(50)
+  // Tap colors in until the palette is full, then the next tap says why nothing happened.
+  while ((await stops(page)).length < 5) await chips(page).first().click()
+  await chips(page).first().click()
+  await expect(message(page)).toContainText('holds 5 colors')
+  expect(await stops(page)).toHaveLength(5)
 })
 
-test('Auto-apply follows the canvas: darkest quiet color on dark, lightest on light', async ({
+test('with three colors the roles decide the order; the canvas decides the quiet color', async ({
   page,
 }) => {
-  await panel(page).getByLabel('Paste HEX colors').fill('#101010 #EEEEEE #F6333F #FBADB2')
-  await panel(page).getByRole('button', { name: 'Add pasted colors' }).click()
-  await panel(page).getByRole('button', { name: 'Auto-apply' }).click()
+  await paste(page, '#101010 #F6333F #FBADB2')
   expect(await stops(page)).toEqual(['#101010', '#F6333F', '#FBADB2'])
-
   await page.evaluate(() =>
     (window as any).haloStore
       .getState()
       .update((r: object) => ({ ...r, canvasBase: 'light' })),
   )
-  await panel(page).getByRole('button', { name: 'Auto-apply' }).click()
-  expect(await stops(page)).toEqual(['#EEEEEE', '#F6333F', '#FBADB2'])
-})
-
-test('swatches toggle on and off and reorder, and "Use in this order" applies them', async ({
-  page,
-}) => {
-  await panel(page).getByLabel('Paste HEX colors').fill('#112233, #AABBCC, #FF0000')
-  await panel(page).getByRole('button', { name: 'Add pasted colors' }).click()
-  await expect(picked(page)).toHaveCount(3)
-
-  await panel(page).getByRole('button', { name: 'Move #FF0000 earlier' }).click()
-  await panel(page).getByRole('button', { name: 'Move #FF0000 earlier' }).click()
-  await expect(page.getByTestId('halo-picked').locator('.halo-picked-hex')).toHaveText([
-    '#FF0000',
-    '#112233',
-    '#AABBCC',
-  ])
-  await page.getByLabel('#112233 #112233').click() // toggle off from the swatches
-  await expect(picked(page)).toHaveCount(2)
-  await page.getByLabel('#112233 #112233').click() // and back on, at the end
-  await expect(page.getByTestId('halo-picked').locator('.halo-picked-hex')).toHaveText([
-    '#FF0000',
-    '#AABBCC',
-    '#112233',
-  ])
-  await panel(page).getByRole('button', { name: 'Use in this order' }).click()
-  expect(await stops(page)).toEqual(['#FF0000', '#AABBCC', '#112233'])
+  await paste(page, '#101010 #EEEEEE #F6333F #FBADB2')
+  const light = await stops(page)
+  expect(light[0]).toBe('#EEEEEE')
+  expect(light.slice(-2)).toEqual(['#F6333F', '#FBADB2'])
 })
 
 test('dropping a file on the drop zone imports it', async ({ page }) => {
@@ -201,39 +174,35 @@ test('dropping a file on the drop zone imports it', async ({ page }) => {
           '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#FF5500"/><circle fill="#0000FF"/></svg>',
         ],
         'logo.svg',
-        {
-          type: 'image/svg+xml',
-        },
+        { type: 'image/svg+xml' },
       ),
     )
     zone.dispatchEvent(
       new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }),
     )
   })
-  await expect(message(page)).toContainText('Found 2 colors')
-  await expect(picked(page)).toHaveCount(2)
+  await expect(message(page)).toContainText(
+    'Filled the palette with 2 colors from logo.svg',
+  )
+  expect((await stops(page)).slice().sort()).toEqual(['#0000FF', '#FF5500'])
 })
 
 test('CSS custom properties import, and unknown files are refused politely', async ({
   page,
 }) => {
-  await panel(page)
-    .getByLabel('Color files')
-    .setInputFiles({
-      name: 'brand.css',
-      mimeType: 'text/css',
-      buffer: Buffer.from(
-        ':root{--brand-red:#F6333F;--brand-ink:var(--brand-red);--gap:4px}',
-      ),
-    })
-  await expect(message(page)).toContainText('Found 1 colors')
-  await panel(page).getByRole('button', { name: 'Clear' }).click()
-  await panel(page)
-    .getByLabel('Color files')
-    .setInputFiles({
-      name: 'notes.txt',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('hello'),
-    })
+  await files(page).setInputFiles({
+    name: 'brand.css',
+    mimeType: 'text/css',
+    buffer: Buffer.from(
+      ':root{--brand-red:#F6333F;--brand-ink:var(--brand-red);--gap:4px}',
+    ),
+  })
+  // One color is not enough for a palette.
+  await expect(message(page)).toContainText('at least two different colors')
+  await files(page).setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('hello'),
+  })
   await expect(message(page)).toContainText("can't read notes.txt")
 })

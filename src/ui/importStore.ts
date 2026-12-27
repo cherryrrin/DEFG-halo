@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import {
   colorsForMode,
   IMAGE_PATTERN,
-  mergeImports,
   modesOf,
   readColorFiles,
   readPastedColors,
@@ -11,54 +10,70 @@ import {
   type InputFile,
 } from '../engine/import'
 import { importImage } from '../engine/import/image'
+import { bestColors } from '../engine/import/roles'
+import { MAX_STOPS } from '../engine/color'
+import { useHaloStore } from './store'
 
-// What was imported and which colors are switched on. This holds hex colors only: the
-// source files are read, turned into colors and dropped, never stored or uploaded.
+// What was imported from the last files or pasted list. Dropping files fills the palette
+// straight away with the best 3 to 5 colors; the rest wait under "More colors from this file".
+// This holds hex colors only: the source files are read, turned into colors and dropped,
+// never stored or uploaded.
 
 const EMPTY: ColorImport = { kinds: [], colors: [], warnings: [] }
-/** Imports with this many colors or fewer start with everything switched on. */
-const SELECT_ALL_UP_TO = 12
 
 interface ImportState {
   imported: ColorImport
   mode: string | null
   groupBy: 'scale' | 'name'
-  /** The switched-on colors, in the order you want them. */
-  selected: string[]
+  /** What the last import did, in plain words. */
   message: string | null
   busy: boolean
+  /** The palette before and after the last automatic fill, while Undo still applies. */
+  undo: { before: string[]; after: string[] } | null
   addFiles: (files: File[]) => Promise<void>
   addPasted: (text: string) => void
   setMode: (mode: string) => void
   setGroupBy: (by: 'scale' | 'name') => void
-  toggle: (hex: string) => void
-  move: (hex: string, delta: -1 | 1) => void
-  selectAll: () => void
-  clear: () => void
+  /** Add one of "More colors" to the palette (if there is room). */
+  addToPalette: (hex: string) => void
+  undoFill: () => void
   setMessage: (message: string | null) => void
 }
 
-function startSelection(imp: ColorImport, mode: string | null): string[] {
-  const hexes = uniqueHexes(colorsForMode(imp, mode))
-  return hexes.length <= SELECT_ALL_UP_TO ? hexes : []
-}
-
 export const useImportStore = create<ImportState>((set, get) => {
-  /** Add an import to the current one and refresh what is selected. */
-  const absorb = (incoming: ColorImport, message?: string) => {
-    const merged = mergeImports(get().imported, incoming)
-    const modes = modesOf(merged)
-    const mode = modes.includes(get().mode ?? '') ? get().mode : (modes[0] ?? null)
-    const colors = uniqueHexes(colorsForMode(merged, mode)).length
+  /** Fill the palette from a fresh import, and remember how to take it back. */
+  const fill = (found: ColorImport, source: string) => {
+    const modes = modesOf(found)
+    const mode = modes[0] ?? null
+    const hexes = uniqueHexes(colorsForMode(found, mode))
+    const halo = useHaloStore.getState()
+    const colors = bestColors(hexes, halo.recipe.canvasBase)
+    if (hexes.length === 0) {
+      set({
+        imported: EMPTY,
+        mode: null,
+        undo: null,
+        message: found.warnings[0] ?? 'No colors found.',
+      })
+      return
+    }
+    if (colors.length < 2) {
+      set({
+        imported: found,
+        mode,
+        undo: null,
+        message: 'I need at least two different colors to make a palette.',
+      })
+      return
+    }
+    const before = halo.recipe.palette.stops
+    halo.applyStops(colors, 'Imported')
+    halo.setNotice(null)
     set({
-      imported: merged,
+      imported: found,
       mode,
-      selected: startSelection(merged, mode),
-      message:
-        message ??
-        (colors === 0
-          ? (merged.warnings[0] ?? 'No colors found.')
-          : `Found ${colors} colors${merged.warnings.length ? `. ${merged.warnings[0]}` : '.'}`),
+      undo: { before, after: useHaloStore.getState().recipe.palette.stops },
+      message: `Filled the palette with ${colors.length} colors from ${source}.${found.warnings.length ? ` ${found.warnings[0]}` : ''}`,
     })
   }
 
@@ -66,16 +81,14 @@ export const useImportStore = create<ImportState>((set, get) => {
     imported: EMPTY,
     mode: null,
     groupBy: 'scale',
-    selected: [],
     message: null,
     busy: false,
+    undo: null,
 
     addFiles: async (files) => {
       if (files.length === 0) return
-      set({
-        busy: true,
-        message: `Reading ${files.length === 1 ? files[0].name : `${files.length} files`}…`,
-      })
+      const source = files.length === 1 ? files[0].name : `${files.length} files`
+      set({ busy: true, message: `Reading ${source}…` })
       try {
         const inputs: InputFile[] = await Promise.all(
           files.map(async (f) =>
@@ -102,7 +115,7 @@ export const useImportStore = create<ImportState>((set, get) => {
         for (const f of pictures) await decode(f, f.name)
         for (const img of images)
           await decode(new Blob([img.bytes as BlobPart]), img.name)
-        absorb(found)
+        fill(found, source)
       } catch (error) {
         set({
           message:
@@ -119,28 +132,51 @@ export const useImportStore = create<ImportState>((set, get) => {
         set({ message: found.warnings[0] ?? 'Type or paste some HEX colors first.' })
         return
       }
-      absorb(found)
+      fill(found, 'your list')
     },
 
-    setMode: (mode) => set({ mode, selected: startSelection(get().imported, mode) }),
-    setGroupBy: (groupBy) => set({ groupBy }),
-    toggle: (hex) =>
-      set({
-        selected: get().selected.includes(hex)
-          ? get().selected.filter((h) => h !== hex)
-          : [...get().selected, hex],
-      }),
-    move: (hex, delta) => {
-      const list = [...get().selected]
-      const from = list.indexOf(hex)
-      const to = from + delta
-      if (from < 0 || to < 0 || to >= list.length) return
-      ;[list[from], list[to]] = [list[to], list[from]]
-      set({ selected: list })
+    setMode: (mode) => {
+      set({ mode })
+      const { imported } = get()
+      const hexes = uniqueHexes(colorsForMode(imported, mode))
+      const halo = useHaloStore.getState()
+      const colors = bestColors(hexes, halo.recipe.canvasBase)
+      if (colors.length >= 2) {
+        const before = halo.recipe.palette.stops
+        halo.applyStops(colors, 'Imported')
+        set({
+          undo: { before, after: useHaloStore.getState().recipe.palette.stops },
+          message: `Filled the palette with ${colors.length} colors (${mode}).`,
+        })
+      }
     },
-    selectAll: () =>
-      set({ selected: uniqueHexes(colorsForMode(get().imported, get().mode)) }),
-    clear: () => set({ imported: EMPTY, mode: null, selected: [], message: null }),
+    setGroupBy: (groupBy) => set({ groupBy }),
+
+    addToPalette: (hex) => {
+      const halo = useHaloStore.getState()
+      if (halo.recipe.palette.stops.length >= MAX_STOPS) {
+        set({ message: `The palette holds ${MAX_STOPS} colors. Remove one first.` })
+        return
+      }
+      const before = halo.recipe.palette.stops
+      halo.applyStops([...before, hex], 'Imported')
+      set({
+        undo: { before, after: useHaloStore.getState().recipe.palette.stops },
+        message: `Added ${hex} to the palette.`,
+      })
+    },
+
+    undoFill: () => {
+      const { undo } = get()
+      if (!undo) return
+      const halo = useHaloStore.getState()
+      // Only while the palette is still what the fill made it.
+      if (halo.recipe.palette.stops.join() === undo.after.join()) {
+        halo.applyStops(undo.before, 'Palette')
+        set({ message: 'Put the old colors back.' })
+      }
+      set({ undo: null })
+    },
     setMessage: (message) => set({ message }),
   }
 })

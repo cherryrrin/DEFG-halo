@@ -79,3 +79,45 @@ export function autoPalette(
   )
   return { stops, roles }
 }
+
+const toOklab = converter('oklab')
+/** Two colors closer than this (in OKLab) look the same on screen; don't use both. */
+const DISTINCT = 0.08
+
+function distance(a: string, b: string): number {
+  const x = toOklab(a)
+  const y = toOklab(b)
+  if (!x || !y) return 0
+  return Math.hypot(x.l - y.l, x.a - y.a, x.b - y.b)
+}
+
+/**
+ * The best 3 to 5 colors of an import, from the center of a shape to its edge. The three
+ * roles (base, accent, highlight) come first; up to two more colors are added when the source
+ * has colors that look clearly different from those. The extras sit between base and accent,
+ * from quietest to most colorful. Fewer than 3 distinct colors gives fewer.
+ */
+export function bestColors(hexes: string[], canvasBase: CanvasBase, max = 5): string[] {
+  const { stops, roles } = autoPalette(hexes, canvasBase)
+  if (stops.length < 3 || max <= 3) return stops.slice(0, Math.max(2, max))
+  const pool = [...new Set(hexes.map((h) => info(h).hex))].filter(
+    (h) => !stops.includes(h),
+  )
+  const chosen = [...stops]
+  const extras: string[] = []
+  while (chosen.length < max && pool.length > 0) {
+    let best: { hex: string; gap: number } | null = null
+    for (const hex of pool) {
+      const gap = Math.min(...chosen.map((c) => distance(hex, c)))
+      if (!best || gap > best.gap || (gap === best.gap && hex < best.hex)) {
+        best = { hex, gap }
+      }
+    }
+    if (!best || best.gap < DISTINCT) break
+    chosen.push(best.hex)
+    extras.push(best.hex)
+    pool.splice(pool.indexOf(best.hex), 1)
+  }
+  extras.sort((x, y) => info(x).c - info(y).c || x.localeCompare(y))
+  return [roles.base!, ...extras, roles.accent!, roles.highlight!]
+}

@@ -13,8 +13,12 @@ import {
   useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { useRef, useState, type DragEvent } from 'react'
 import { MAX_STOPS, MIN_STOPS } from '../engine/color'
-import { Button, ColorPicker } from './controls'
+import { colorsForMode, groupColors, modesOf, uniqueHexes } from '../engine/import'
+import { Disclosure } from './Advanced'
+import { Button, ColorPicker, Select } from './controls'
+import { useImportStore } from './importStore'
 import { useHaloStore } from './store'
 
 // The one palette, as a row of swatches (2 to 5 colors). Click a swatch to change the
@@ -129,5 +133,154 @@ export function ColorSwatches() {
         </p>
       </div>
     </div>
+  )
+}
+
+const ACCEPT = '.jpg,.jpeg,.png,.webp,.zip,.json,.css,.svg'
+
+/**
+ * "From image or file": drop or choose a picture or a token file and the palette is filled
+ * straight away with its best colors (with an Undo). The other colors wait underneath.
+ * Everything is read in the browser; nothing is uploaded.
+ */
+export function ImportColors() {
+  const s = useImportStore()
+  const palette = useHaloStore((state) => state.recipe.palette.stops)
+  const palettePicked = new Set(palette)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [dragging, setDragging] = useState(false)
+
+  const modes = modesOf(s.imported)
+  const inView = colorsForMode(s.imported, s.mode)
+  const more = inView.filter((c) => !palettePicked.has(c.hex))
+  const groups = groupColors(more, s.groupBy)
+  const hasPaths = inView.some((c) => c.path.length > 1)
+  const total = uniqueHexes(more).length
+
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault()
+    setDragging(false)
+    void s.addFiles([...event.dataTransfer.files])
+  }
+
+  return (
+    <div className="halo-import">
+      <div
+        className={`halo-drop${dragging ? ' halo-drop-active' : ''}`}
+        data-testid="halo-dropzone"
+        onDragOver={(event) => {
+          event.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+      >
+        <Button disabled={s.busy} onClick={() => fileInput.current?.click()}>
+          From image or file
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          multiple
+          hidden
+          accept={ACCEPT}
+          aria-label="Color files"
+          onChange={(event) => {
+            void s.addFiles([...(event.target.files ?? [])])
+            event.target.value = ''
+          }}
+        />
+        <p className="halo-note">
+          Or drop a picture, .zip, .json, .css or .svg here. Files stay in your browser.
+        </p>
+      </div>
+
+      {s.message && (
+        <p className="halo-note" role="status" data-testid="halo-import-message">
+          {s.message}{' '}
+          {s.undo && palette.join() === s.undo.after.join() && (
+            <button type="button" className="halo-link-button" onClick={s.undoFill}>
+              Undo
+            </button>
+          )}
+        </p>
+      )}
+
+      {total > 0 && (
+        <Disclosure
+          title={`More colors from this file (${total})`}
+          testId="halo-more-colors"
+        >
+          {modes.length > 1 && (
+            <Select
+              label="Mode"
+              value={s.mode ?? modes[0]}
+              onChange={s.setMode}
+              options={modes.map((m) => ({ value: m, label: m }))}
+            />
+          )}
+          {hasPaths && (
+            <Select
+              label="Group by"
+              value={s.groupBy}
+              onChange={(v) => s.setGroupBy(v as 'scale' | 'name')}
+              options={[
+                { value: 'scale', label: 'Scale' },
+                { value: 'name', label: 'Token name' },
+              ]}
+            />
+          )}
+          <p className="halo-note">Tap a color to add it (up to {MAX_STOPS}).</p>
+          <div className="halo-swatch-groups" data-testid="halo-import-swatches">
+            {groups.map((group) => (
+              <div key={group.name} className="halo-swatch-group">
+                <div className="halo-swatch-title">{group.name}</div>
+                <div className="halo-swatches">
+                  {group.colors.map((color, i) => {
+                    const label = color.path.length ? color.path.join('/') : color.hex
+                    return (
+                      <button
+                        key={`${color.hex}-${i}`}
+                        type="button"
+                        className="halo-chip"
+                        aria-label={`${label} ${color.hex}`}
+                        style={{ background: color.hex }}
+                        onClick={() => s.addToPalette(color.hex)}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Disclosure>
+      )}
+    </div>
+  )
+}
+
+/** A list of HEX colors (or rgb() / hsl()) typed or pasted: fills the palette like a file. */
+export function PasteColors() {
+  const addPasted = useImportStore((s) => s.addPasted)
+  const [pasted, setPasted] = useState('')
+  return (
+    <>
+      <textarea
+        className="halo-paste"
+        aria-label="Paste HEX colors"
+        placeholder="#F6333F, #941F26, FBADB2"
+        rows={2}
+        value={pasted}
+        onChange={(event) => setPasted(event.target.value)}
+      />
+      <Button
+        onClick={() => {
+          addPasted(pasted)
+          setPasted('')
+        }}
+      >
+        Use pasted colors
+      </Button>
+    </>
   )
 }

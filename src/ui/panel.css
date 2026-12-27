@@ -84,45 +84,6 @@
   outline: var(--alias-border-width-md) solid var(--text-body);
   outline-offset: 2px;
 }
-.halo-picked {
-  display: flex;
-  flex-direction: column;
-  gap: var(--brand-scale-50);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.halo-picked-row {
-  display: flex;
-  align-items: center;
-  gap: var(--brand-scale-100);
-}
-.halo-picked-swatch {
-  width: 18px;
-  height: 18px;
-  border: var(--alias-border-width-sm) solid var(--border-default);
-  border-radius: var(--alias-border-radius-sm);
-}
-.halo-picked-hex {
-  flex: 1;
-  font-family: var(--font-mono);
-  font-size: var(--responsive-paragraph-xsm-font-size);
-  color: var(--text-body);
-}
-.halo-icon-button {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: var(--alias-border-width-sm) solid var(--border-default);
-  border-radius: var(--alias-border-radius-sm);
-  background: var(--surface-page);
-  color: var(--text-body);
-  cursor: pointer;
-}
-.halo-icon-button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
 
 /* ---------- shape list ---------- */
 .halo-shapes {
@@ -156,27 +117,6 @@
 }
 
 /* Color stops: a grab handle on the left, the color field on the right. */
-.halo-stops {
-  display: flex;
-  flex-direction: column;
-  gap: var(--brand-scale-200);
-}
-.halo-stop-row {
-  display: flex;
-  align-items: center;
-  gap: var(--brand-scale-100);
-  background: var(--surface-page);
-  border-radius: var(--alias-border-radius-sm);
-}
-.halo-stop-row[data-dragging] {
-  position: relative;
-  z-index: 2;
-  box-shadow: 0 0 0 var(--alias-border-width-sm) var(--border-focus);
-}
-.halo-stop-field {
-  flex: 1;
-  min-width: 0;
-}
 .halo-stop-handle {
   display: flex;
   align-items: center;
@@ -413,4 +353,63 @@
   justify-content: space-between;
   font-size: var(--responsive-paragraph-xsm-font-size);
   color: var(--text-caption);
+}
+
+/* ---------- "Advanced": a folded-away part at the bottom of a section ---------- */
+
+.halo-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-200);
+}
+.halo-advanced-trigger {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--brand-scale-800);
+  border-top: var(--alias-border-width-sm) solid var(--border-default);
+  color: var(--text-caption);
+  font-family: var(--font-sans);
+  font-size: var(--responsive-paragraph-sm-font-size);
+  cursor: pointer;
+}
+.halo-advanced-trigger:hover {
+  color: var(--text-action-hover);
+}
+.halo-advanced-trigger:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+.halo-advanced-chevron {
+  transition: transform 120ms ease;
+}
+.halo-advanced-trigger[data-state='open'] .halo-advanced-chevron {
+  transform: rotate(180deg);
+}
+.halo-advanced-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-300);
+}
+.halo-advanced-content[data-state='closed'] {
+  display: none;
+}
+
+.halo-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-200);
+}
+.halo-link-button {
+  all: unset;
+  color: var(--text-action);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.halo-link-button:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
 }

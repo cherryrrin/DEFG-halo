@@ -27,11 +27,12 @@
   .ctl-row {
     min-height: var(--brand-scale-1100);
   }
-  .ctl-color-swatch {
+  .ctl-swatch-button {
     width: var(--brand-scale-1100);
     height: var(--brand-scale-1100);
   }
-  .ctl-section-trigger {
+  .ctl-section-trigger,
+  .halo-advanced-trigger {
     min-height: var(--brand-scale-1100);
   }
   .halo-shape-row {
@@ -65,8 +66,7 @@
   .halo-stop-handle {
     width: var(--brand-scale-1100);
   }
-  .halo-chip,
-  .halo-icon-button {
+  .halo-chip {
     width: var(--brand-scale-1100);
     height: var(--brand-scale-1100);
   }

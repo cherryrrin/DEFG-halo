@@ -19,9 +19,9 @@ import {
 import { Button, Section, Select, Slider, Toggle } from './controls'
 import { useHaloStore } from './store'
 import { GradientEditor } from './GradientEditor'
-import { ColorSwatches } from './ColorsSection'
+import { Advanced } from './Advanced'
+import { ColorSwatches, ImportColors, PasteColors } from './ColorsSection'
 import { ExportSection } from './ExportSection'
-import { ImportSection } from './ImportSection'
 import { useLayout } from './layout'
 import { usePrefs } from './prefs'
 import { ThemeToggle } from './ThemeToggle'
@@ -251,8 +251,11 @@ export function ColorTab() {
     <>
       <Section title="Colors">
         <ColorSwatches />
+        <ImportColors />
+        <Advanced id="colors">
+          <PasteColors />
+        </Advanced>
       </Section>
-      <ImportSection />
     </>
   )
 }
