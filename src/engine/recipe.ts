@@ -1,12 +1,14 @@
 import { DEFAULT_DERIVE, deriveStops } from './color'
 import { PALETTE_VERSION, validatePalette } from './palette'
-import { rampFromLegacyColor, rampFromPalette } from './ramp'
+import { clampRamp, isPaletteRamp, rampFromLegacyColor, rampFromPalette } from './ramp'
 import type { CanvasBase, Palette } from './palette'
 import {
+  applyFill,
   clampShape,
   createShape,
   MAX_SHAPES,
   shapeFromLegacy,
+  type ShapeFill,
   type ShapeLayer,
 } from './shapes'
 
@@ -124,7 +126,9 @@ function clamp(value: number, [min, max]: readonly [number, number]): number {
 /** Pull every number into its allowed range. Never changes a valid recipe. */
 export function clampRecipe(recipe: Recipe): Recipe {
   const { light, grain } = recipe
-  const shapes = recipe.shapes.slice(0, MAX_SHAPES).map(clampShape)
+  const shapes = recipe.shapes
+    .slice(0, MAX_SHAPES)
+    .map((shape) => applyFill(clampShape(shape), recipe.palette.stops))
   return {
     ...recipe,
     seed: Math.round(clamp(recipe.seed, LIMITS.seed)),
@@ -236,14 +240,21 @@ export function parseRecipe(text: string): Recipe {
   const palette = validatePalette({ ...r.palette, version: PALETTE_VERSION })
   // Older recipes color a shape with "the whole palette" or one palette stop. They become
   // a ramp: the palette's colors evenly spaced and fully solid (or the stop's three tones).
-  const withRamp = (shape: Partial<ShapeLayer> & { color?: number | null }) => ({
-    ...shape,
-    ramp:
+  const withRamp = (shape: Partial<ShapeLayer> & { color?: number | null }) => {
+    const ramp =
       shape.ramp ??
       rampFromLegacyColor(shape.color, palette.stops, (hex) =>
         deriveStops(hex, DEFAULT_DERIVE),
-      ),
-  })
+      )
+    // Recipes from before the Color choice: a gradient that is still exactly the palette
+    // becomes "All colors"; anything else stays as its own custom gradient.
+    const fill: ShapeFill =
+      shape.fill ??
+      (isPaletteRamp(clampRamp(ramp, ramp), palette.stops.length)
+        ? { mode: 'all' }
+        : { mode: 'custom' })
+    return { ...shape, ramp, fill }
+  }
   const shapes: ShapeLayer[] = legacy
     ? [shapeFromLegacy(withRamp(old.shape as Partial<ShapeLayer>), old.spread as number)]
     : (r.shapes as Partial<ShapeLayer>[]).map((shape) => clampShape(withRamp(shape)))

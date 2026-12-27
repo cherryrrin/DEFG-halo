@@ -78,6 +78,17 @@ export function rampFromPalette(palette: readonly string[] | number): Ramp {
   }
 }
 
+/** A flat ramp: one palette color from the core to the outer fade (the glow still fades out). */
+export function rampFromColor(index: number, hex: string): Ramp {
+  return {
+    space: 'oklch',
+    stops: [
+      createRampStop({ position: 0, link: index, color: hex }),
+      createRampStop({ position: 1, link: index, color: hex }),
+    ],
+  }
+}
+
 /** True while a ramp is still exactly "the palette, evenly spaced" (nothing edited yet). */
 export function isPaletteRamp(ramp: Ramp, paletteSize: number): boolean {
   const n = Math.max(MIN_RAMP_STOPS, paletteSize)

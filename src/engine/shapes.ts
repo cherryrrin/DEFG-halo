@@ -3,7 +3,14 @@
 // shares position, rotation, retention, spread, gradient and opacity; the rest of the
 // numbers depend on the type. Sizes are fractions of the artboard's shorter side.
 
-import { clampRamp, rampFromPalette, type Ramp } from './ramp'
+import {
+  clampRamp,
+  rampFromColor,
+  rampFromPalette,
+  type PaletteChange,
+  type Ramp,
+} from './ramp'
+import { stopIndexAfterMove } from './palette'
 
 export const MAX_SHAPES = 6
 
@@ -18,6 +25,15 @@ export const SHAPE_TYPES = [
 ] as const
 
 export type ShapeType = (typeof SHAPE_TYPES)[number]['id']
+
+/**
+ * Where a shape's glow colors come from.
+ * - all: the whole palette, evenly spaced from center to edge (follows every palette change)
+ * - one: a single palette color, flat
+ * - custom: the shape's own gradient (`ramp`), edited in the advanced gradient editor
+ */
+export type ShapeFill =
+  { mode: 'all' } | { mode: 'one'; index: number } | { mode: 'custom' }
 
 export interface ShapeLayer {
   type: ShapeType
@@ -35,7 +51,12 @@ export interface ShapeLayer {
   spread: number
   /** 0 = invisible, 1 = full. */
   opacity: number
-  /** The glow's colors from the core (0%) to the outer fade (100%). */
+  /** Where the glow's colors come from. */
+  fill: ShapeFill
+  /**
+   * The glow's colors from the core (0%) to the outer fade (100%). For `all` and `one` it is
+   * always rebuilt from the palette (see `applyFill`); only `custom` keeps edits.
+   */
   ramp: Ramp
 
   // ---- type-specific ----
@@ -60,7 +81,7 @@ export interface ShapeLayer {
   irregularity: number
 }
 
-export type ShapeKey = Exclude<keyof ShapeLayer, 'type' | 'ramp'>
+export type ShapeKey = Exclude<keyof ShapeLayer, 'type' | 'ramp' | 'fill'>
 
 export const SHAPE_LIMITS: Record<ShapeKey, readonly [number, number]> = {
   x: [0, 1],
@@ -126,6 +147,7 @@ export const DEFAULT_SHAPE: ShapeLayer = {
   retention: 0,
   spread: 0.5,
   opacity: 1,
+  fill: { mode: 'all' },
   ramp: rampFromPalette(3),
   width: 0.4,
   height: 0.4,
@@ -143,7 +165,13 @@ export function createShape(
   type: ShapeType = 'box',
   patch: Partial<ShapeLayer> = {},
 ): ShapeLayer {
-  return changeShapeType({ ...DEFAULT_SHAPE, type: 'box' }, type, patch)
+  // A shape that brings its own ramp keeps it as a custom gradient.
+  const own = patch.ramp !== undefined && patch.fill === undefined
+  return changeShapeType(
+    { ...DEFAULT_SHAPE, type: 'box' },
+    type,
+    own ? { ...patch, fill: { mode: 'custom' } } : patch,
+  )
 }
 
 /** Corner roundness a new polygon starts with (a polygon at 100% is just a circle). */
@@ -186,7 +214,56 @@ export function clampShape(input: Partial<ShapeLayer>): ShapeLayer {
   }
   out.sides = Math.round(out.sides)
   out.ramp = clampRamp(input.ramp, DEFAULT_SHAPE.ramp)
+  out.fill = cleanFill(input.fill, input.ramp !== undefined)
   return out
+}
+
+/** A fill from a file or the UI. Missing: a shape that brings its own ramp keeps it (custom). */
+function cleanFill(input: unknown, hasRamp: boolean): ShapeFill {
+  const f = input as { mode?: unknown; index?: unknown } | null | undefined
+  if (f?.mode === 'all') return { mode: 'all' }
+  if (f?.mode === 'custom') return { mode: 'custom' }
+  if (f?.mode === 'one' && typeof f.index === 'number' && Number.isFinite(f.index)) {
+    return { mode: 'one', index: Math.max(0, Math.round(f.index)) }
+  }
+  return hasRamp ? { mode: 'custom' } : { mode: 'all' }
+}
+
+/**
+ * Make a shape's ramp match its fill and the palette. `all` and `one` are rebuilt from the
+ * palette every time; a `one` pointing past the palette's end falls back to `all`.
+ */
+export function applyFill(shape: ShapeLayer, palette: readonly string[]): ShapeLayer {
+  const { fill } = shape
+  if (fill.mode === 'custom') return shape
+  if (fill.mode === 'one' && fill.index < palette.length) {
+    return { ...shape, ramp: rampFromColor(fill.index, palette[fill.index]) }
+  }
+  return { ...shape, fill: { mode: 'all' }, ramp: rampFromPalette(palette) }
+}
+
+/**
+ * Keep a `one` fill on the same palette color when the palette changes. A removed color
+ * sends the shape back to `all`.
+ */
+export function reconcileFill(
+  fill: ShapeFill,
+  oldCount: number,
+  change: PaletteChange,
+): ShapeFill {
+  if (fill.mode !== 'one') return fill
+  const i = fill.index
+  switch (change.kind) {
+    case 'replace':
+      return fill
+    case 'add':
+      return i >= oldCount - 1 ? { mode: 'one', index: i + 1 } : fill
+    case 'remove':
+      if (i === change.index) return { mode: 'all' }
+      return i > change.index ? { mode: 'one', index: i - 1 } : fill
+    case 'move':
+      return { mode: 'one', index: stopIndexAfterMove(i, change.from, change.to) }
+  }
 }
 
 /** Circle and rectangle are presets of the rounded box: they only set sliders. */

@@ -6,6 +6,7 @@ import {
   changeShapeType,
   createShape,
   MAX_SHAPES,
+  reconcileFill,
   type ShapeLayer,
   type ShapeType,
   canvasFor,
@@ -17,7 +18,7 @@ import {
 } from '../engine/recipe'
 import { MAX_STOPS } from '../engine/color'
 import { layoutForWidth } from './layout'
-import { rampFromPalette, reconcileRamp, type PaletteChange } from '../engine/ramp'
+import { reconcileRamp, type PaletteChange } from '../engine/ramp'
 import { seededRandom } from '../engine/seed'
 import { readRecipeFromHash } from '../engine/share'
 
@@ -121,8 +122,11 @@ function withPalette(
   return {
     ...r,
     palette,
+    // "All colors" and "One color" shapes are rebuilt from the palette by clampRecipe;
+    // custom gradients keep their edits and their links follow the colors.
     shapes: r.shapes.map((shape) => ({
       ...shape,
+      fill: reconcileFill(shape.fill, r.palette.stops.length, change),
       ramp: reconcileRamp(shape.ramp, r.palette.stops, palette.stops, change),
     })),
   }
@@ -172,7 +176,6 @@ export const useHaloStore = create<HaloState>((set, get) => ({
       shapes: [
         ...r.shapes,
         createShape(type, {
-          ramp: rampFromPalette(get().recipe.palette.stops),
           x,
           y,
           width: 0.3,

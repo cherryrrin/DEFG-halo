@@ -11,6 +11,8 @@ import {
   SHAPE_CONTROLS,
   SHAPE_LIMITS,
   SHAPE_TYPES,
+  reconcileFill,
+  type ShapeLayer,
   type ShapeKey,
   type ShapeType,
 } from './shapes'
@@ -179,12 +181,14 @@ describe('recipes with several shapes', () => {
       createRampStop({ position: 1, link: 2, opacity: 0 }),
     ],
   }
-  const many = withShapes([
-    createShape('ring', { x: 0.3, ramp: fade }),
-    createShape('arc', { x: 0.7, sweep: 200, opacity: 0.6 }),
-    createShape('polygon', { sides: 7, retention: 0.5 }),
-    createShape('blob', { irregularity: 0.9, ramp: { ...fade, space: 'srgb' } }),
-  ])
+  const many = clampRecipe(
+    withShapes([
+      createShape('ring', { x: 0.3, ramp: fade }),
+      createShape('arc', { x: 0.7, sweep: 200, opacity: 0.6 }),
+      createShape('polygon', { sides: 7, retention: 0.5 }),
+      createShape('blob', { irregularity: 0.9, ramp: { ...fade, space: 'srgb' } }),
+    ]),
+  )
 
   it('survive a save, a load and a share link', () => {
     expect(parseRecipe(serializeRecipe(many))).toEqual(many)
@@ -246,5 +250,142 @@ describe('switching type', () => {
     expect(
       changeShapeType(createShape('box', { roundness: 0.2 }), 'ellipse').roundness,
     ).toBe(0.2)
+  })
+})
+
+describe('shape color choice (all colors, one color, custom gradient)', () => {
+  const palette = createPalette('Test', ['#112233', '#AA4455', '#FFDD66'])
+  const base = { ...createDefaultRecipe(palette) }
+  const withFill = (fill: ShapeLayer['fill'], ramp?: Ramp) =>
+    clampRecipe({
+      ...base,
+      shapes: [{ ...base.shapes[0], fill, ...(ramp ? { ramp } : {}) }],
+    })
+
+  it('"all colors" is the palette evenly spaced, and follows palette edits', () => {
+    const r = withFill({ mode: 'all' })
+    expect(r.shapes[0].ramp).toEqual(rampFromPalette(palette.stops))
+    const edited = clampRecipe({
+      ...r,
+      palette: { ...palette, stops: ['#000000', '#111111'] },
+    })
+    expect(edited.shapes[0].ramp.stops).toHaveLength(2)
+  })
+
+  it('"one color" is flat, and a missing color falls back to all colors', () => {
+    const r = withFill({ mode: 'one', index: 1 })
+    expect(r.shapes[0].ramp.stops.map((s) => s.link)).toEqual([1, 1])
+    const fewer = clampRecipe({
+      ...r,
+      palette: createPalette('Two', ['#000000', '#FFFFFF']),
+    })
+    const gone = clampRecipe({
+      ...withFill({ mode: 'one', index: 2 }),
+      palette: createPalette('Two', ['#000000', '#FFFFFF']),
+    })
+    expect(fewer.shapes[0].fill).toEqual({ mode: 'one', index: 1 })
+    expect(gone.shapes[0].fill).toEqual({ mode: 'all' })
+  })
+
+  it('"one color" follows its color when the palette is reordered or shrinks', () => {
+    expect(
+      reconcileFill({ mode: 'one', index: 0 }, 3, { kind: 'move', from: 0, to: 2 }),
+    ).toEqual({
+      mode: 'one',
+      index: 2,
+    })
+    expect(
+      reconcileFill({ mode: 'one', index: 2 }, 3, { kind: 'remove', index: 0 }),
+    ).toEqual({
+      mode: 'one',
+      index: 1,
+    })
+    expect(
+      reconcileFill({ mode: 'one', index: 1 }, 3, { kind: 'remove', index: 1 }),
+    ).toEqual({
+      mode: 'all',
+    })
+    expect(reconcileFill({ mode: 'one', index: 2 }, 3, { kind: 'add' })).toEqual({
+      mode: 'one',
+      index: 3,
+    })
+  })
+
+  it('a custom gradient keeps its own ramp', () => {
+    const own: Ramp = {
+      space: 'srgb',
+      stops: [
+        createRampStop({ position: 0, color: '#FF0000' }),
+        createRampStop({ position: 1, color: '#0000FF', opacity: 0.4 }),
+      ],
+    }
+    expect(withFill({ mode: 'custom' }, own).shapes[0].ramp).toEqual(own)
+  })
+
+  describe('old recipes', () => {
+    const old = (ramp: Ramp | undefined) => {
+      const r = createDefaultRecipe(palette)
+      const shape: Record<string, unknown> = { ...r.shapes[0] }
+      delete shape.fill
+      if (ramp) shape.ramp = ramp
+      else delete shape.ramp
+      return JSON.stringify({ ...r, shapes: [shape] })
+    }
+
+    it('a gradient that is the plain palette becomes "all colors", drawn identically', () => {
+      const text = old(rampFromPalette(palette.stops))
+      const loaded = parseRecipe(text)
+      expect(loaded.shapes[0].fill).toEqual({ mode: 'all' })
+      const before = JSON.parse(text)
+      // Same numbers as the ramp the old file had.
+      expect(compileRecipe(loaded, '#000000').shapes[0].ramp).toEqual(
+        compileRecipe(
+          {
+            ...loaded,
+            shapes: [
+              {
+                ...loaded.shapes[0],
+                fill: { mode: 'custom' },
+                ramp: before.shapes[0].ramp,
+              },
+            ],
+          },
+          '#000000',
+        ).shapes[0].ramp,
+      )
+    })
+
+    it('a different gradient stays a custom gradient, drawn identically', () => {
+      const own: Ramp = {
+        space: 'oklch',
+        stops: [
+          createRampStop({ position: 0, link: 0 }),
+          createRampStop({ position: 0.6, link: 2, opacity: 0.5 }),
+          createRampStop({ position: 1, link: 2, opacity: 0 }),
+        ],
+      }
+      const loaded = parseRecipe(old(own))
+      expect(loaded.shapes[0].fill).toEqual({ mode: 'custom' })
+      expect(loaded.shapes[0].ramp).toEqual(own)
+    })
+
+    it('an edited palette-linked gradient (changed opacity) is custom', () => {
+      const edited = rampFromPalette(palette.stops)
+      edited.stops[1] = { ...edited.stops[1], opacity: 0.5 }
+      expect(parseRecipe(old(edited)).shapes[0].fill).toEqual({ mode: 'custom' })
+    })
+
+    it('a recipe from before gradients (a palette color number) still loads', () => {
+      const r = createDefaultRecipe(palette)
+      const shape: Record<string, unknown> = { ...r.shapes[0], color: 1 }
+      delete shape.fill
+      delete shape.ramp
+      const loaded = parseRecipe(JSON.stringify({ ...r, shapes: [shape] }))
+      expect(loaded.shapes[0].fill).toEqual({ mode: 'custom' })
+      const whole = { ...shape, color: null }
+      expect(
+        parseRecipe(JSON.stringify({ ...r, shapes: [whole] })).shapes[0].fill,
+      ).toEqual({ mode: 'all' })
+    })
   })
 })
