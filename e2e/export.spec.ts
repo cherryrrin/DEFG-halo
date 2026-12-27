@@ -113,8 +113,7 @@ test('a PNG at the artboard size is the very same picture as the preview', async
     const m = await import(/* @vite-ignore */ path)
     const store = (window as any).haloStore.getState()
     const r = store.recipe
-    const hex = r.canvasBase === 'dark' ? '#000000' : '#FFFFFF'
-    const c = await m.renderToCanvas(r, hex, r.canvas.width, r.canvas.height)
+    const c = await m.renderToCanvas(r, r.canvas.width, r.canvas.height)
     return c.toDataURL('image/png')
   }, ENGINE_EXPORT)
   expect(png).toBe(preview)
@@ -124,8 +123,8 @@ test('a picture drawn in tiles is identical to one drawn whole', async ({ page }
   const same = await page.evaluate(async (path) => {
     const m = await import(/* @vite-ignore */ path)
     const r = (window as any).haloStore.getState().recipe
-    const whole = await m.renderToCanvas(r, '#FFFFFF', 1100, 620, { tileSide: 4096 })
-    const tiled = await m.renderToCanvas(r, '#FFFFFF', 1100, 620, { tileSide: 300 })
+    const whole = await m.renderToCanvas(r, 1100, 620, { tileSide: 4096 })
+    const tiled = await m.renderToCanvas(r, 1100, 620, { tileSide: 300 })
     return whole.toDataURL('image/png') === tiled.toDataURL('image/png')
   }, ENGINE_EXPORT)
   expect(same).toBe(true)

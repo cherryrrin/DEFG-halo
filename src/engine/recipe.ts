@@ -1,7 +1,8 @@
 import { DEFAULT_DERIVE, deriveStops } from './color'
 import { PALETTE_VERSION, validatePalette } from './palette'
 import { clampRamp, isPaletteRamp, rampFromLegacyColor, rampFromPalette } from './ramp'
-import type { CanvasBase, Palette } from './palette'
+import { backgroundFromBase, cleanBackground, type Background } from './background'
+import type { Palette } from './palette'
 import {
   applyFill,
   clampShape,
@@ -90,7 +91,8 @@ export interface Recipe {
   version: typeof RECIPE_VERSION
   seed: number
   canvas: Canvas
-  canvasBase: CanvasBase
+  /** The page behind the glow: a solid color or a two-color gradient. */
+  background: Background
   palette: Palette
   /** 1 to 6 shapes, drawn in order (the last one is on top). */
   shapes: ShapeLayer[]
@@ -132,6 +134,7 @@ export function clampRecipe(recipe: Recipe): Recipe {
   return {
     ...recipe,
     seed: Math.round(clamp(recipe.seed, LIMITS.seed)),
+    background: cleanBackground(recipe.background),
     canvas: {
       preset: recipe.canvas.preset,
       width: Math.round(clamp(recipe.canvas.width, LIMITS.canvasSide)),
@@ -165,7 +168,7 @@ export function createDefaultRecipe(palette: Palette): Recipe {
     version: RECIPE_VERSION,
     seed: 1,
     canvas: canvasFor('hero'),
-    canvasBase: 'dark',
+    background: backgroundFromBase('dark'),
     palette,
     shapes: [
       createShape('box', { ramp: rampFromPalette(palette.stops), fill: { mode: 'all' } }),
@@ -230,9 +233,16 @@ export function parseRecipe(text: string): Recipe {
   ) {
     throw new RecipeError(`A recipe needs 1 to ${MAX_SHAPES} shapes.`)
   }
-  if (r.canvasBase !== 'dark' && r.canvasBase !== 'light') {
-    throw new RecipeError('The canvas base must be "dark" or "light".')
+  // Recipes from before backgrounds have a "dark" or "light" canvas setting. It becomes the
+  // matching brand background color, so those recipes draw exactly as they did.
+  const oldBase = (data as { canvasBase?: unknown }).canvasBase
+  if (r.background === undefined && oldBase !== 'dark' && oldBase !== 'light') {
+    throw new RecipeError('This recipe has no background.')
   }
+  const background: Background =
+    r.background !== undefined
+      ? cleanBackground(r.background)
+      : backgroundFromBase(oldBase as 'dark' | 'light')
   const mode = r.motion?.mode ?? 'still'
   if (!MOTION_MODES.some((m) => m.id === mode)) {
     throw new RecipeError('Motion must be Still, Breathe or Drift.')
@@ -260,12 +270,16 @@ export function parseRecipe(text: string): Recipe {
   const shapes: ShapeLayer[] = legacy
     ? [shapeFromLegacy(withRamp(old.shape as Partial<ShapeLayer>), old.spread as number)]
     : (r.shapes as Partial<ShapeLayer>[]).map((shape) => clampShape(withRamp(shape)))
-  const rest = { ...(r as Recipe & { shape?: unknown; spread?: unknown }) }
+  const rest = {
+    ...(r as Recipe & { shape?: unknown; spread?: unknown; canvasBase?: unknown }),
+  }
+  delete rest.canvasBase
   delete rest.shape
   delete rest.spread
   return clampRecipe({
     ...rest,
     shapes,
+    background,
     canvas: { preset: presetForSize(width, height), width, height },
     motion: {
       mode,

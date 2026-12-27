@@ -91,13 +91,11 @@ describe('share link and recipe file', () => {
   it('an exported then re-imported recipe compiles to identical numbers', () => {
     const again = parseRecipe(serializeRecipe(recipe))
     for (const phase of [0, 0.3, 0.77]) {
-      expect(compileRecipe(again, '#000000', phase)).toEqual(
-        compileRecipe(recipe, '#000000', phase),
-      )
+      expect(compileRecipe(again, phase)).toEqual(compileRecipe(recipe, phase))
     }
     const viaLink = readRecipeFromHash(
       new URL(buildRecipeLink('http://x/', recipe)).hash,
     )!
-    expect(compileRecipe(viaLink, '#000000')).toEqual(compileRecipe(recipe, '#000000'))
+    expect(compileRecipe(viaLink)).toEqual(compileRecipe(recipe))
   })
 })

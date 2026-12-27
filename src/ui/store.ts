@@ -34,11 +34,6 @@ export const brandPalettes = brand.palettes.map((p) => ({
   palette: createPalette(p.name, [p.highlight.hex, p.accent.hex, p.base.hex]),
 }))
 
-/** The canvas base color for each mode comes from the brand file (Figma Surface/page). */
-export function canvasBaseHex(recipe: Recipe): string {
-  return brand.background[recipe.canvasBase === 'dark' ? 'dark' : 'light'].hex
-}
-
 /** A recipe from the link's hash, or a plain-language problem. Run once at startup. */
 function startFromLink(): { recipe: Recipe | null; notice: string | null } {
   try {

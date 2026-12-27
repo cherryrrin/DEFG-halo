@@ -210,7 +210,7 @@ for (const base of ['dark', 'light'] as const) {
         ;(window as any).haloStore.getState().update((r: any) => ({
           ...r,
           seed: 7,
-          canvasBase: b,
+          background: { kind: 'solid', color: b === 'dark' ? '#000000' : '#FFFFFF' },
           shapes: [{ ...r.shapes[0], spread: 0.5, ramp }],
         }))
       },

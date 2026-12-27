@@ -31,6 +31,18 @@
     width: var(--brand-scale-1100);
     height: var(--brand-scale-1100);
   }
+  /* The hue strip keeps its slim look; padding around it makes the 44px tap area. */
+  .ctl-picker-hue {
+    height: var(--brand-scale-1100);
+    padding: calc((var(--brand-scale-1100) - var(--brand-scale-400)) / 2) 0;
+    background-clip: content-box;
+    font-size: var(--responsive-paragraph-md-font-size);
+  }
+  .ctl-picker-tab,
+  .ctl-picker-eyedropper {
+    min-height: var(--brand-scale-1100);
+    min-width: var(--brand-scale-1100);
+  }
   .ctl-section-trigger,
   .halo-advanced-trigger {
     min-height: var(--brand-scale-1100);

@@ -34,6 +34,7 @@ import {
 } from '../engine/ramp'
 import { Button, ColorPicker, Select, Slider } from './controls'
 import { beginAdjusting } from './prefs'
+import { usePaletteSwatches } from './pickerSwatches'
 import { useHaloStore } from './store'
 
 // The glow gradient of one shape, edited like in a design tool: a bar with a handle for
@@ -120,6 +121,7 @@ function StopRow({
     isDragging,
   } = useSortable({ id })
   const name = `Point ${index + 1}`
+  const swatches = usePaletteSwatches()
   const source =
     stop.link === null ? 'custom' : String(Math.min(stop.link, palette.length - 1))
   return (
@@ -157,6 +159,7 @@ function StopRow({
         <div className="halo-grad-line">
           <ColorPicker
             label={name}
+            swatchGroups={swatches}
             value={hex}
             onChange={(color) => onChange({ color, link: null })}
           />

@@ -21,6 +21,14 @@ Each shape has a **ramp**: 2 to 8 stops from the core (0%) to the outer fade (10
 
 Shape code is in `src/engine/shapes.ts` (types, limits, defaults, migration), the distance functions are in `src/engine/shaders/aura.frag` (`shapeDistance`). Recipes saved before there were several shapes (one `shape` plus a `spread`) still load: they become one rounded box.
 
+## Background
+
+The picture's background is `recipe.background` (`src/engine/background.ts`): a solid hex color, or a two-color gradient with an angle (CSS style: 0 = toward the top, 90 = toward the right). It replaces the old `canvasBase` Dark/Light setting. Old recipes, files and links that still say `canvasBase` are converted when read: Dark becomes the brand's Dark page color and Light the brand's Light page color (both from the brand JSON, Figma Surface/page), so they draw exactly as before. Starting looks store their background in the same field (`LookDefinition.background`).
+
+- **Look:** the shader (`aura.frag`) blends the glow by the background's perceived lightness (OKLCH L): a tint (mixing toward the glow) on light backgrounds and emitted light (lightness added, screen-like) on dark mid-tones, smoothly in between. Pure black and white take the tint path, which is why the old pictures are unchanged. A gradient background is baked on the CPU in OKLCH (like a shape's ramp) into the last row of the ramp texture. Grain and light go on top.
+- **Interface:** Canvas > Background is a swatch plus a HEX box (typing a valid hex applies at once). The swatch opens the shared picker popover (`src/ui/controls/ColorPicker.tsx`: `PickerPopover` and `PickerBody`) with Solid | Gradient tabs, Light / Dark buttons, the square and hue strip, a Hex / RGB / HSL field, an eyedropper (only where the browser has `EyeDropper`) and a swatch dropdown (Palette, Brand foundations, Recent). Palette swatches and the gradient editor use the same popover without the background-only parts. The popover opens inside the panel or sheet it belongs to (never over the canvas). Recent backgrounds (last 8) are an interface preference in localStorage, not part of the recipe.
+- A hint appears when the glow colors are almost the background color (`hasLowContrast`).
+
 ## Stack
 
 - Vite, React, TypeScript

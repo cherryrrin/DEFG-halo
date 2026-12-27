@@ -95,14 +95,23 @@ test.describe('styleguide', () => {
         await swatch.click()
         const hex = box.getByLabel('Accent hex')
         const red = box.getByLabel('Accent red')
+        const chooseFormat = async (name: string) => {
+          const format = box.getByRole('combobox', { name: 'Accent format' })
+          await format.click()
+          await page.getByRole('option', { name }).click()
+          // The dropdown hands focus back to itself when it closes; wait for that.
+          await expect(format).toBeFocused()
+        }
 
         await hex.fill('#3182F6')
+        await chooseFormat('RGB')
         await expect(red).toHaveValue('49')
         await expect(box.getByLabel('Accent green')).toHaveValue('130')
         await expect(box.getByLabel('Accent blue')).toHaveValue('246')
         await expect(swatch).toHaveAttribute('aria-label', /#3182F6/)
 
         await red.fill('255')
+        await chooseFormat('Hex')
         await expect(hex).toHaveValue('#FF82F6')
 
         // CMYK is not a thing here.
@@ -124,6 +133,7 @@ test.describe('styleguide', () => {
         await page.mouse.click(area.x + area.width * 0.9, area.y + area.height * 0.1)
         await expect(hex).toHaveValue(/^#[0-9A-F]{6}$/)
         await box.getByLabel('Accent hue').fill('240')
+        await chooseFormat('RGB')
         await expect(box.getByLabel('Accent blue')).toHaveValue(/^2[3-5]\d$/)
         await page.keyboard.press('Escape')
         await expect(box.getByLabel('Accent hex')).toHaveCount(0)

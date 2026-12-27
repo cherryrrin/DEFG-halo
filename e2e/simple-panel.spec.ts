@@ -89,11 +89,12 @@ test('Shuffle gives a new seed, the same way every time; there is no New seed bu
 })
 
 test('Background and App theme are plain choices', async ({ page }) => {
-  await panel(page).getByRole('combobox', { name: 'Background' }).click()
-  await page.getByRole('option', { name: 'Light' }).click()
+  await panel(page).getByTestId('halo-background-swatch').click()
+  await page.getByRole('button', { name: 'Light background' }).click()
   expect(
-    await page.evaluate(() => (window as any).haloStore.getState().recipe.canvasBase),
-  ).toBe('light')
+    await page.evaluate(() => (window as any).haloStore.getState().recipe.background),
+  ).toEqual({ kind: 'solid', color: '#FFFFFF' })
+  await page.keyboard.press('Escape')
   await panel(page).getByRole('combobox', { name: 'App theme' }).click()
   await page.getByRole('option', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

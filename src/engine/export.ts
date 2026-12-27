@@ -74,13 +74,12 @@ export interface RenderOptions {
 /** Draw the recipe at width x height into a fresh canvas, tiling when it is big. */
 export async function renderToCanvas(
   recipe: Recipe,
-  baseHex: string,
   width: number,
   height: number,
   options: RenderOptions = {},
 ): Promise<HTMLCanvasElement> {
   const scaled = recipeAtSize(recipe, width, height)
-  const uniforms = compileRecipe(scaled, baseHex, options.phase ?? 0)
+  const uniforms = compileRecipe(scaled, options.phase ?? 0)
   const gl = document.createElement('canvas')
   const renderer = createAuraRenderer(gl)
   try {
@@ -107,12 +106,11 @@ export async function renderToCanvas(
 
 export async function renderPng(
   recipe: Recipe,
-  baseHex: string,
   width: number,
   height: number,
   options: RenderOptions = {},
 ): Promise<Blob> {
-  const canvas = await renderToCanvas(recipe, baseHex, width, height, options)
+  const canvas = await renderToCanvas(recipe, width, height, options)
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Could not save the image.'))),
@@ -124,7 +122,6 @@ export async function renderPng(
 /** Record one seamless loop as WebM. Plays out in real time, one loop long. */
 export async function recordLoopWebm(
   recipe: Recipe,
-  baseHex: string,
   width: number,
   height: number,
   options: { fps?: number; onProgress?: (fraction: number) => void } = {},
@@ -142,8 +139,7 @@ export async function recordLoopWebm(
 
   const canvas = document.createElement('canvas')
   const renderer = createAuraRenderer(canvas)
-  const draw = (frame: number) =>
-    renderer.draw(compileRecipe(scaled, baseHex, frame / frames))
+  const draw = (frame: number) => renderer.draw(compileRecipe(scaled, frame / frames))
 
   draw(0)
   const stream = canvas.captureStream(0)

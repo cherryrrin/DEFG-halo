@@ -64,6 +64,9 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     resolution: loc('uResolution'),
     offset: loc('uOffset'),
     base: loc('uBase'),
+    bgGradient: loc('uBgGradient'),
+    bgDir: loc('uBgDir'),
+    bgExtent: loc('uBgExtent'),
     count: loc('uShapeCount'),
     a: loc('uShapeA[0]'),
     b: loc('uShapeB[0]'),
@@ -92,7 +95,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
   const bufC = new Float32Array(MAX_SHAPES * 4)
   const bufD = new Float32Array(MAX_SHAPES * 4)
   // The ramps live in a small texture: one row of RAMP_SAMPLES colors per shape.
-  const bufRamp = new Float32Array(MAX_SHAPES * RAMP_SAMPLES * 4)
+  const bufRamp = new Float32Array((MAX_SHAPES + 1) * RAMP_SAMPLES * 4)
   const rampTexture = gl.createTexture()
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D, rampTexture)
@@ -117,6 +120,9 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
     gl.uniform2f(u.resolution, v.resolution[0], v.resolution[1])
     gl.uniform2f(u.offset, x, y)
     gl.uniform3fv(u.base, v.base)
+    gl.uniform1i(u.bgGradient, v.background.gradient ? 1 : 0)
+    gl.uniform2fv(u.bgDir, v.background.dir)
+    gl.uniform1f(u.bgExtent, v.background.extent)
     bufA.fill(0)
     bufB.fill(0)
     bufC.fill(0)
@@ -132,6 +138,9 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
       bufD.set(shape.extra, i * 4)
       bufRamp.set(shape.ramp, i * RAMP_SAMPLES * 4)
     })
+    // The background gradient lives in the row after the shapes' rows.
+    if (v.background.gradient)
+      bufRamp.set(v.background.ramp, MAX_SHAPES * RAMP_SAMPLES * 4)
     gl.uniform1i(u.count, Math.min(v.shapes.length, MAX_SHAPES))
     gl.uniform4fv(u.a, bufA)
     gl.uniform4fv(u.b, bufB)
@@ -142,7 +151,7 @@ export function createAuraRenderer(canvas: HTMLCanvasElement): AuraRenderer {
       0,
       gl.RGBA32F,
       RAMP_SAMPLES,
-      MAX_SHAPES,
+      MAX_SHAPES + 1,
       0,
       gl.RGBA,
       gl.FLOAT,

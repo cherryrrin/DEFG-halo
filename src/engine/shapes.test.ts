@@ -58,7 +58,7 @@ describe('shape types', () => {
 
   it('compiles every type, and each one reaches the shader as its own kind', () => {
     const codes = TYPES.map(
-      (type) => compileRecipe(withShapes([createShape(type)]), '#000000').shapes[0].type,
+      (type) => compileRecipe(withShapes([createShape(type)])).shapes[0].type,
     )
     expect(codes).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
@@ -91,7 +91,7 @@ describe('shape types', () => {
 
 describe('shape parameters reach the shader as pixels', () => {
   const only = (type: ShapeType, patch = {}) =>
-    compileRecipe(withShapes([createShape(type, patch)]), '#000000').shapes[0]
+    compileRecipe(withShapes([createShape(type, patch)])).shapes[0]
 
   it('capsule: length and thickness', () => {
     const s = only('capsule', { length: 0.8, thickness: 0.2 })
@@ -113,16 +113,11 @@ describe('shape parameters reach the shader as pixels', () => {
     expect(only('polygon', { sides: 6, roundness: 1 }).params[1]).toBeGreaterThan(0)
   })
   it('blob: lumps follow the recipe seed, and irregularity 0 is a circle', () => {
-    const a = compileRecipe({ ...withShapes([createShape('blob')]), seed: 5 }, '#000000')
+    const a = compileRecipe({ ...withShapes([createShape('blob')]), seed: 5 }).shapes[0]
+    const again = compileRecipe({ ...withShapes([createShape('blob')]), seed: 5 })
       .shapes[0]
-    const again = compileRecipe(
-      { ...withShapes([createShape('blob')]), seed: 5 },
-      '#000000',
-    ).shapes[0]
-    const other = compileRecipe(
-      { ...withShapes([createShape('blob')]), seed: 6 },
-      '#000000',
-    ).shapes[0]
+    const other = compileRecipe({ ...withShapes([createShape('blob')]), seed: 6 })
+      .shapes[0]
     expect(again).toEqual(a)
     expect(other.extra).not.toEqual(a.extra)
     const round = only('blob', { irregularity: 0 })
@@ -130,18 +125,14 @@ describe('shape parameters reach the shader as pixels', () => {
     expect(only('blob', { irregularity: 1 }).params[1]).toBeGreaterThan(0)
   })
   it('each blob in a recipe grows its own lumps', () => {
-    const two = compileRecipe(
-      withShapes([createShape('blob'), createShape('blob')]),
-      '#000000',
-    )
+    const two = compileRecipe(withShapes([createShape('blob'), createShape('blob')]))
     expect(two.shapes[0].extra).not.toEqual(two.shapes[1].extra)
   })
 })
 
 describe('per-shape color, opacity and spread', () => {
   it('each shape bakes its own gradient, and a link past the palette uses its last color', () => {
-    const whole = compileRecipe(withShapes([createShape('box')]), '#000000').shapes[0]
-      .ramp
+    const whole = compileRecipe(withShapes([createShape('box')])).shapes[0].ramp
     const mine = rampFromPalette(['#FF0000', '#0000FF'])
     const own = compileRecipe(
       withShapes([
@@ -149,13 +140,12 @@ describe('per-shape color, opacity and spread', () => {
           ramp: { ...mine, stops: mine.stops.map((s) => ({ ...s, link: null })) },
         }),
       ]),
-      '#000000',
     ).shapes[0].ramp
     expect(own).not.toEqual(whole)
     expect(own).toHaveLength(RAMP_SAMPLES * 4)
     const past = rampFromPalette(5)
-    const far = compileRecipe(withShapes([createShape('box', { ramp: past })]), '#000000')
-      .shapes[0].ramp
+    const far = compileRecipe(withShapes([createShape('box', { ramp: past })])).shapes[0]
+      .ramp
     expect(far).toHaveLength(RAMP_SAMPLES * 4)
   })
   it('passes opacity, spread and retention through for every shape', () => {
@@ -164,7 +154,6 @@ describe('per-shape color, opacity and spread', () => {
         createShape('ring', { opacity: 0.3, spread: 0.2, retention: 0.7 }),
         createShape('blob', { opacity: 0.9, spread: 0.6 }),
       ]),
-      '#000000',
     )
     expect(c.shapes.map((s) => s.opacity)).toEqual([0.3, 0.9])
     expect(c.shapes[0].spread).toBeCloseTo(0.2 * 720)
@@ -200,9 +189,7 @@ describe('recipes with several shapes', () => {
   it('compile to identical numbers after a round trip, and are repeatable', () => {
     const again = parseRecipe(serializeRecipe(many))
     for (const phase of [0, 0.4]) {
-      expect(compileRecipe(again, '#000000', phase)).toEqual(
-        compileRecipe(many, '#000000', phase),
-      )
+      expect(compileRecipe(again, phase)).toEqual(compileRecipe(many, phase))
     }
   })
 
@@ -211,8 +198,8 @@ describe('recipes with several shapes', () => {
       ...many,
       motion: { mode: 'drift' as const, duration: 8, strength: 0.8 },
     }
-    const start = compileRecipe(drifting, '#000000', 0).shapes
-    const later = compileRecipe(drifting, '#000000', 0.25).shapes
+    const start = compileRecipe(drifting, 0).shapes
+    const later = compileRecipe(drifting, 0.25).shapes
     const moved = later.map((s, i) => s.center[0] - start[i].center[0])
     expect(Math.abs(moved[0] - moved[1])).toBeGreaterThan(5)
   })
@@ -338,20 +325,17 @@ describe('shape color choice (all colors, one color, custom gradient)', () => {
       expect(loaded.shapes[0].fill).toEqual({ mode: 'all' })
       const before = JSON.parse(text)
       // Same numbers as the ramp the old file had.
-      expect(compileRecipe(loaded, '#000000').shapes[0].ramp).toEqual(
-        compileRecipe(
-          {
-            ...loaded,
-            shapes: [
-              {
-                ...loaded.shapes[0],
-                fill: { mode: 'custom' },
-                ramp: before.shapes[0].ramp,
-              },
-            ],
-          },
-          '#000000',
-        ).shapes[0].ramp,
+      expect(compileRecipe(loaded).shapes[0].ramp).toEqual(
+        compileRecipe({
+          ...loaded,
+          shapes: [
+            {
+              ...loaded.shapes[0],
+              fill: { mode: 'custom' },
+              ramp: before.shapes[0].ramp,
+            },
+          ],
+        }).shapes[0].ramp,
       )
     })
 

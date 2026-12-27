@@ -10,6 +10,7 @@ import {
   type InputFile,
 } from '../engine/import'
 import { importImage } from '../engine/import/image'
+import { backgroundIsDark } from '../engine/background'
 import { bestColors } from '../engine/import/roles'
 import { MAX_STOPS } from '../engine/color'
 import { useHaloStore } from './store'
@@ -47,7 +48,10 @@ export const useImportStore = create<ImportState>((set, get) => {
     const mode = modes[0] ?? null
     const hexes = uniqueHexes(colorsForMode(found, mode))
     const halo = useHaloStore.getState()
-    const colors = bestColors(hexes, halo.recipe.canvasBase)
+    const colors = bestColors(
+      hexes,
+      backgroundIsDark(halo.recipe.background) ? 'dark' : 'light',
+    )
     if (hexes.length === 0) {
       set({
         imported: EMPTY,
@@ -140,7 +144,10 @@ export const useImportStore = create<ImportState>((set, get) => {
       const { imported } = get()
       const hexes = uniqueHexes(colorsForMode(imported, mode))
       const halo = useHaloStore.getState()
-      const colors = bestColors(hexes, halo.recipe.canvasBase)
+      const colors = bestColors(
+        hexes,
+        backgroundIsDark(halo.recipe.background) ? 'dark' : 'light',
+      )
       if (colors.length >= 2) {
         const before = halo.recipe.palette.stops
         halo.applyStops(colors, 'Imported')

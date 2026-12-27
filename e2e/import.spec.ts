@@ -156,7 +156,7 @@ test('with three colors the roles decide the order; the canvas decides the quiet
   await page.evaluate(() =>
     (window as any).haloStore
       .getState()
-      .update((r: object) => ({ ...r, canvasBase: 'light' })),
+      .update((r: object) => ({ ...r, background: { kind: 'solid', color: '#FFFFFF' } })),
   )
   await paste(page, '#101010 #EEEEEE #F6333F #FBADB2')
   const light = await stops(page)

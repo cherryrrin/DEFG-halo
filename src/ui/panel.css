@@ -414,3 +414,14 @@
   outline: var(--alias-border-width-md) solid var(--border-focus);
   outline-offset: var(--brand-scale-50);
 }
+
+/* ---------- background row and its picker ---------- */
+.halo-background-row {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-scale-200);
+}
+.halo-background-hex {
+  flex: 1;
+  min-width: 0;
+}

@@ -51,12 +51,12 @@ describe('recipe', () => {
 
 describe('compileRecipe', () => {
   it('gives identical numbers for the same seed and recipe', () => {
-    expect(compileRecipe(recipe, '#000000')).toEqual(compileRecipe(recipe, '#000000'))
+    expect(compileRecipe(recipe)).toEqual(compileRecipe(recipe))
   })
 
   it('changes the seeds, and only the seeds, when the seed changes', () => {
-    const a = compileRecipe(recipe, '#000000')
-    const b = compileRecipe({ ...recipe, seed: 2 }, '#000000')
+    const a = compileRecipe(recipe)
+    const b = compileRecipe({ ...recipe, seed: 2 })
     expect(b.warpSeed).not.toBe(a.warpSeed)
     expect(b.grainSeed).not.toBe(a.grainSeed)
     expect({ ...b, warpSeed: 0, grainSeed: 0, ditherSeed: 0 }).toEqual({
@@ -68,8 +68,8 @@ describe('compileRecipe', () => {
   })
 
   it('sizes the shape from the shorter side, so a circle stays a circle', () => {
-    const wide = compileRecipe(recipe, '#000000')
-    const tall = compileRecipe({ ...recipe, canvas: canvasFor('story') }, '#000000')
+    const wide = compileRecipe(recipe)
+    const tall = compileRecipe({ ...recipe, canvas: canvasFor('story') })
     const [hx, hy, corner] = wide.shapes[0].params
     expect(hx).toBeCloseTo(hy)
     expect(tall.shapes[0].params).toEqual(wide.shapes[0].params)
@@ -77,7 +77,7 @@ describe('compileRecipe', () => {
   })
 
   it("bakes each shape's gradient into a lookup table of 256 colors", () => {
-    expect(compileRecipe(recipe, '#000000').shapes[0].ramp).toHaveLength(256 * 4)
+    expect(compileRecipe(recipe).shapes[0].ramp).toHaveLength(256 * 4)
   })
 })
 
@@ -127,35 +127,31 @@ describe('motion', () => {
   }
 
   it('Still ignores the loop position', () => {
-    expect(compileRecipe(recipe, '#000000', 0.37)).toEqual(
-      compileRecipe(recipe, '#000000', 0),
-    )
+    expect(compileRecipe(recipe, 0.37)).toEqual(compileRecipe(recipe, 0))
   })
 
   it.each([breathe, drift])(
     'loops seamlessly ($motion.mode): the end is the start',
     (r) => {
-      expect(compileRecipe(r, '#000000', 1)).toEqual(compileRecipe(r, '#000000', 0))
-      const near = compileRecipe(r, '#000000', 0.9999)
-      const start = compileRecipe(r, '#000000', 0)
+      expect(compileRecipe(r, 1)).toEqual(compileRecipe(r, 0))
+      const near = compileRecipe(r, 0.9999)
+      const start = compileRecipe(r, 0)
       expect(near.shapes[0].spread).toBeCloseTo(start.shapes[0].spread, 1)
       expect(near.warpShift[0]).toBeCloseTo(start.warpShift[0], 0)
     },
   )
 
   it('is repeatable: the same loop position gives the same numbers', () => {
-    expect(compileRecipe(drift, '#000000', 0.42)).toEqual(
-      compileRecipe(drift, '#000000', 0.42),
-    )
+    expect(compileRecipe(drift, 0.42)).toEqual(compileRecipe(drift, 0.42))
   })
 
   it('Breathe grows and shrinks the glow, Drift slides the wobble', () => {
     const spreads = [0, 0.25, 0.5, 0.75].map(
-      (p) => compileRecipe(breathe, '#000000', p).shapes[0].spread,
+      (p) => compileRecipe(breathe, p).shapes[0].spread,
     )
     expect(Math.max(...spreads)).toBeGreaterThan(Math.min(...spreads))
-    expect(compileRecipe(drift, '#000000', 0.25).warpShift).not.toEqual(
-      compileRecipe(drift, '#000000', 0).warpShift,
+    expect(compileRecipe(drift, 0.25).warpShift).not.toEqual(
+      compileRecipe(drift, 0).warpShift,
     )
   })
 
@@ -185,7 +181,7 @@ describe('retention and older recipes', () => {
     expect(recipe.shapes[0].retention).toBe(0)
     const loaded = parseRecipe(JSON.stringify(legacy()))
     expect(loaded.shapes[0].retention).toBe(0)
-    expect(compileRecipe(loaded, '#000000')).toEqual(compileRecipe(recipe, '#000000'))
+    expect(compileRecipe(loaded)).toEqual(compileRecipe(recipe))
   })
 
   it('loads recipes from before several shapes as one rounded box, drawn the same', () => {
@@ -213,7 +209,7 @@ describe('retention and older recipes', () => {
   it('is kept in the recipe file, clamped to 0..1, and reaches the shader', () => {
     const kept = { ...recipe, shapes: [{ ...recipe.shapes[0], retention: 0.65 }] }
     expect(parseRecipe(serializeRecipe(kept)).shapes[0].retention).toBe(0.65)
-    expect(compileRecipe(kept, '#000000').shapes[0].retention).toBe(0.65)
+    expect(compileRecipe(kept).shapes[0].retention).toBe(0.65)
     const wild = { ...recipe, shapes: [{ ...recipe.shapes[0], retention: 7 }] }
     expect(clampRecipe(wild).shapes[0].retention).toBe(1)
   })
@@ -221,12 +217,8 @@ describe('retention and older recipes', () => {
 
 describe('motion strength', () => {
   const at = (mode: 'breathe' | 'drift', strength: number, phase: number) =>
-    compileRecipe(
-      { ...recipe, motion: { mode, duration: 8, strength } },
-      '#000000',
-      phase,
-    )
-  const still = compileRecipe(recipe, '#000000')
+    compileRecipe({ ...recipe, motion: { mode, duration: 8, strength } }, phase)
+  const still = compileRecipe(recipe)
 
   it('strength 0 does not move at all', () => {
     for (const mode of ['breathe', 'drift'] as const) {

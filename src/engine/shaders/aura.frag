@@ -7,6 +7,9 @@ precision highp int;
 uniform vec2 uResolution;   // artboard size in pixels
 uniform vec2 uOffset;       // where this drawing starts inside the artboard (tiling later)
 uniform vec3 uBase;
+uniform int uBgGradient;    // 1 = the background is a gradient (its colors are in the ramp texture's last row)
+uniform vec2 uBgDir;
+uniform float uBgExtent;
 
 #define MAX_SHAPES 6
 uniform int uShapeCount;
@@ -14,7 +17,7 @@ uniform vec4 uShapeA[MAX_SHAPES];  // center x, center y, rotation cos, rotation
 uniform vec4 uShapeB[MAX_SHAPES];  // type-specific sizes (see shapeDistance)
 uniform vec4 uShapeC[MAX_SHAPES];  // type, retention, spread, opacity
 uniform vec4 uShapeD[MAX_SHAPES];  // reference size, type-specific extras
-uniform sampler2D uRampTex;        // each shape's glow colors: 256 samples a row, one row per shape
+uniform sampler2D uRampTex;        // each shape's glow colors: 256 samples a row, one row per shape, then one row for a gradient background
 uniform vec2 uLightCenter;
 uniform float uLightReach;
 uniform int uLayers;
@@ -208,7 +211,20 @@ void main() {
   // Gentle seeded wobble so the edges feel organic. All shapes share the same wobble.
   vec2 wobble = warpOffset(px, uWarpSeed) * uWarpAmount;
 
-  vec3 lab = srgbToOklab(uBase);
+  // The background under the glow: a solid color, or a gradient read from the last ramp row.
+  vec3 baseLab;
+  if (uBgGradient == 1) {
+    float bt = clamp(dot(px - 0.5 * uResolution, uBgDir) / uBgExtent + 0.5, 0.0, 1.0);
+    baseLab = rampAt(MAX_SHAPES, bt).rgb;
+  } else {
+    baseLab = srgbToOklab(uBase);
+  }
+  vec3 lab = baseLab;
+  // How much the glow acts as emitted light (its lightness is added, screen-like) instead of a
+  // tint (lightness mixed toward the glow's), by the background's lightness. The color itself
+  // always mixes toward the glow's, so overlapping glows never overshoot into neon. Pure black and light backgrounds take
+  // the tint path, which on black already looks like light, so those are unchanged.
+  float emit = smoothstep(0.02, 0.18, baseLab.x) * (1.0 - smoothstep(0.35, 0.75, baseLab.x));
   float lightMask = 0.0;
 
   // Shapes in order, each on top of the last.
@@ -248,7 +264,13 @@ void main() {
       float weight = 1.0 / (1.0 + 0.85 * fk);
       float a = falloff * weight * opacity;
       vec4 glow = rampAt(i, t);
-      lab = mix(lab, glow.rgb, a * glow.a);
+      float cover = a * glow.a;
+      vec3 tint = mix(lab, glow.rgb, cover);
+      if (emit > 0.0) {
+        vec3 light = vec3(1.0 - (1.0 - lab.x) * (1.0 - cover * glow.x), tint.yz);
+        tint = mix(tint, light, emit);
+      }
+      lab = tint;
     }
     float mask = (1.0 - smoothstep(0.0, 1.0, clamp(dist / (spread * 1.3), 0.0, 1.0))) * opacity;
     lightMask = max(lightMask, mask);

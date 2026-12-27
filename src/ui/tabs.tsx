@@ -22,6 +22,7 @@ import { GradientEditor } from './GradientEditor'
 import { Advanced } from './Advanced'
 import { ColorSwatches, ImportColors, PasteColors } from './ColorsSection'
 import { ExportSection } from './ExportSection'
+import { BackgroundField } from './BackgroundField'
 import { useLayout } from './layout'
 import { usePrefs } from './prefs'
 import { ThemeToggle } from './ThemeToggle'
@@ -128,17 +129,7 @@ export function ShapesTab() {
               : []),
           ]}
         />
-        <Select
-          label="Background"
-          value={recipe.canvasBase}
-          onChange={(base) =>
-            update((r) => ({ ...r, canvasBase: base === 'light' ? 'light' : 'dark' }))
-          }
-          options={[
-            { value: 'dark', label: 'Dark' },
-            { value: 'light', label: 'Light' },
-          ]}
-        />
+        <BackgroundField />
       </Section>
       <Section title="Shapes">
         <ol className="halo-shapes" data-testid="halo-shapes">

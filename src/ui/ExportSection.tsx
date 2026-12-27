@@ -13,7 +13,7 @@ import { buildRecipeLink } from '../engine/share'
 import { Advanced } from './Advanced'
 import { Button, Section, Select } from './controls'
 import { useLayout } from './layout'
-import { canvasBaseHex, useHaloStore } from './store'
+import { useHaloStore } from './store'
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
@@ -63,7 +63,7 @@ export function ExportSection() {
   const savePng = () =>
     run('png', async () => {
       const { width, height } = exportSize(recipe.canvas, Number(imageSide))
-      const blob = await renderPng(recipe, canvasBaseHex(recipe), width, height, {
+      const blob = await renderPng(recipe, width, height, {
         onProgress: (done, total) =>
           total > 1 && setNotice(`Drawing tile ${done} of ${total}…`),
       })
@@ -74,7 +74,7 @@ export function ExportSection() {
   const saveWebm = () =>
     run('webm', async () => {
       const { width, height } = exportSize(recipe.canvas, Number(videoSide))
-      const blob = await recordLoopWebm(recipe, canvasBaseHex(recipe), width, height, {
+      const blob = await recordLoopWebm(recipe, width, height, {
         onProgress: (f) => setNotice(`Recording the loop… ${Math.round(f * 100)}%`),
       })
       download(blob, `${stem()}-${recipe.motion.mode}-${recipe.motion.duration}s.webm`)

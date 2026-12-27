@@ -15,6 +15,8 @@ export interface SelectProps {
   options: SelectOption[]
   placeholder?: string
   disabled?: boolean
+  /** Keep the label for screen readers but don't show it (the control explains itself). */
+  hideLabel?: boolean
 }
 
 function Chevron() {
@@ -52,12 +54,16 @@ export function Select({
   options,
   placeholder = 'Choose…',
   disabled,
+  hideLabel,
 }: SelectProps) {
   const id = useId()
   const container = usePortalContainer()
   return (
     <div className="ctl-field">
-      <Label.Root className="ctl-label" htmlFor={id}>
+      <Label.Root
+        className={hideLabel ? 'ctl-label ctl-visually-hidden' : 'ctl-label'}
+        htmlFor={id}
+      >
         {label}
       </Label.Root>
       <RadixSelect.Root value={value} onValueChange={onChange} disabled={disabled}>

@@ -5,6 +5,9 @@ import { create } from 'zustand'
 
 const FADE_KEY = 'halo-fade-while-adjusting'
 const ADVANCED_KEY = 'halo-advanced-open'
+const RECENT_KEY = 'halo-recent-backgrounds'
+/** How many recently used backgrounds are remembered. */
+export const MAX_RECENT_BACKGROUNDS = 8
 
 function readAdvanced(): Record<string, boolean> {
   try {
@@ -12,6 +15,19 @@ function readAdvanced(): Record<string, boolean> {
     return parsed && typeof parsed === 'object' ? parsed : {}
   } catch {
     return {}
+  }
+}
+
+function readRecent(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]')
+    return Array.isArray(parsed)
+      ? parsed
+          .filter((c): c is string => typeof c === 'string')
+          .slice(0, MAX_RECENT_BACKGROUNDS)
+      : []
+  } catch {
+    return []
   }
 }
 
@@ -32,6 +48,9 @@ interface PrefsState {
   /** Which sections' "Advanced" parts are open. Closed unless set; remembered between visits. */
   advancedOpen: Record<string, boolean>
   setAdvancedOpen: (id: string, open: boolean) => void
+  /** The last backgrounds used (hex, newest first). Never part of the recipe. */
+  recentBackgrounds: string[]
+  rememberBackground: (hexes: string[]) => void
 }
 
 export const usePrefs = create<PrefsState>((set) => ({
@@ -45,6 +64,20 @@ export const usePrefs = create<PrefsState>((set) => ({
     set({ fadeWhileAdjusting: on })
   },
   adjusting: false,
+  recentBackgrounds: readRecent(),
+  rememberBackground: (hexes) => {
+    const seen = new Set<string>()
+    const next = [...hexes, ...usePrefs.getState().recentBackgrounds]
+      .map((h) => h.toUpperCase())
+      .filter((h) => !seen.has(h) && seen.add(h))
+      .slice(0, MAX_RECENT_BACKGROUNDS)
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+    } catch {
+      // Private mode: the list just doesn't stick.
+    }
+    set({ recentBackgrounds: next })
+  },
   advancedOpen: readAdvanced(),
   setAdvancedOpen: (id, open) => {
     const next = { ...usePrefs.getState().advancedOpen, [id]: open }

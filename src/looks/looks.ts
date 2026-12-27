@@ -1,4 +1,5 @@
 import type { BrandFile } from '../brands'
+import type { Background } from '../engine/background'
 import { createPalette } from '../engine/palette'
 import {
   clampRecipe,
@@ -19,10 +20,14 @@ export interface LookShape {
   patch: Partial<ShapeLayer>
 }
 
+export type LookBackground =
+  'dark' | 'light' | { solid: string } | { gradient: [string, string]; angle: number }
+
 export interface LookDefinition {
   id: string
   name: string
-  canvasBase: 'dark' | 'light'
+  /** The page behind the glow: the brand's Dark or Light page color, or tokens for another. */
+  background: LookBackground
   /** Palette, from the center of a shape out to its edge: "scale/step" or "foundation/name". */
   colors: string[]
   shapes: LookShape[]
@@ -43,6 +48,20 @@ export function resolveToken(brand: BrandFile, token: string): string {
   return found.hex
 }
 
+/** A look's background as recipe data, with colors taken from the brand. */
+export function resolveBackground(brand: BrandFile, spec: LookBackground): Background {
+  if (spec === 'dark' || spec === 'light') {
+    return { kind: 'solid', color: brand.background[spec].hex }
+  }
+  if ('solid' in spec) return { kind: 'solid', color: resolveToken(brand, spec.solid) }
+  return {
+    kind: 'gradient',
+    from: resolveToken(brand, spec.gradient[0]),
+    to: resolveToken(brand, spec.gradient[1]),
+    angle: spec.angle,
+  }
+}
+
 /** The full recipe for a look, with its colors taken from the brand. */
 export function buildLook(brand: BrandFile, look: LookDefinition): Recipe {
   const palette = createPalette(
@@ -53,7 +72,7 @@ export function buildLook(brand: BrandFile, look: LookDefinition): Recipe {
   return clampRecipe({
     ...base,
     seed: look.seed,
-    canvasBase: look.canvasBase,
+    background: resolveBackground(brand, look.background),
     shapes: look.shapes.map((s) => createShape(s.type, s.patch)),
     layers: look.layers,
     warp: look.warp,
@@ -69,7 +88,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'red-orb',
     name: 'Red orb',
-    canvasBase: 'dark',
+    background: 'dark',
     colors: ['red/200', 'red/500', 'red/700'],
     shapes: [{ type: 'box', patch: { ...ORB, spread: 0.55 } }],
     layers: 3,
@@ -82,7 +101,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'eclipse',
     name: 'Eclipse',
-    canvasBase: 'dark',
+    background: 'dark',
     colors: ['red/700', 'red/500', 'red/200'],
     shapes: [{ type: 'box', patch: { ...ORB, spread: 0.55 } }],
     layers: 3,
@@ -95,7 +114,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'rose-light',
     name: 'Rose on light',
-    canvasBase: 'light',
+    background: 'light',
     colors: ['red/500', 'red/300', 'red/100'],
     shapes: [
       { type: 'ellipse', patch: { width: 0.7, height: 0.4, y: 0.5, spread: 0.6 } },
@@ -110,7 +129,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'iris-blue',
     name: 'Iris and blue',
-    canvasBase: 'dark',
+    background: 'dark',
     colors: ['blue/700', 'iris/500', 'blue/200'],
     shapes: [
       {
@@ -128,7 +147,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'sunrise',
     name: 'Sunrise',
-    canvasBase: 'light',
+    background: 'light',
     colors: ['orange/500', 'orange/300', 'yellow/200'],
     shapes: [
       {
@@ -146,7 +165,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'soft-grey',
     name: 'Soft grey',
-    canvasBase: 'light',
+    background: 'light',
     colors: ['grey/500', 'grey/300', 'grey/100'],
     shapes: [
       {
@@ -164,7 +183,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'ring-capsule',
     name: 'Ring and capsule',
-    canvasBase: 'dark',
+    background: 'dark',
     colors: ['red/700', 'red/500', 'red/200'],
     shapes: [
       {
@@ -186,7 +205,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'two-orbs',
     name: 'Two orbs',
-    canvasBase: 'dark',
+    background: 'dark',
     colors: ['red/500', 'iris/500'],
     shapes: [
       {
@@ -208,7 +227,7 @@ export const LOOKS: LookDefinition[] = [
   {
     id: 'horizon',
     name: 'Horizon',
-    canvasBase: 'dark',
+    background: 'dark',
     colors: ['blue/600', 'iris/500', 'iris/300'],
     shapes: [
       {

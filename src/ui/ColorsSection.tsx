@@ -19,6 +19,7 @@ import { colorsForMode, groupColors, modesOf, uniqueHexes } from '../engine/impo
 import { Disclosure } from './Advanced'
 import { Button, ColorPicker, Select } from './controls'
 import { useImportStore } from './importStore'
+import { usePaletteSwatches } from './pickerSwatches'
 import { useHaloStore } from './store'
 
 // The one palette, as a row of swatches (2 to 5 colors). Click a swatch to change the
@@ -28,6 +29,7 @@ import { useHaloStore } from './store'
 function Swatch({ id, index, hex }: { id: string; index: number; hex: string }) {
   const editStop = useHaloStore((s) => s.editStop)
   const count = useHaloStore((s) => s.recipe.palette.stops.length)
+  const swatches = usePaletteSwatches()
   const movePaletteStop = useHaloStore((s) => s.movePaletteStop)
   const removePaletteStop = useHaloStore((s) => s.removePaletteStop)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
@@ -42,6 +44,7 @@ function Swatch({ id, index, hex }: { id: string; index: number; hex: string }) 
     >
       <ColorPicker
         label={name}
+        swatchGroups={swatches}
         value={hex}
         onChange={(v) => editStop(index, v)}
         triggerProps={{ ...attributes, ...listeners, 'data-testid': 'halo-color-swatch' }}

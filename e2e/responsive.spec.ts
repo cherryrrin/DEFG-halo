@@ -344,3 +344,36 @@ test('on a tablet every control in the drawer has a 44px target and 16px text bo
     small: [],
   })
 })
+
+test('on a phone the background picker fits the sheet and every control in it has a 44px target', async ({
+  page,
+}) => {
+  await open(page, PHONE)
+  await setSnap(page, 'full')
+  await page.getByRole('tab', { name: 'Shapes', exact: true }).click()
+  await page.getByRole('tab', { name: 'Shapes', exact: true }).click()
+  await page.getByTestId('halo-background-swatch').click()
+  await page.getByRole('tab', { name: 'Gradient' }).click()
+  const pop = page.getByRole('dialog')
+  const box = (await pop.boundingBox())!
+  const sheetBox = (await sheet(page).boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width)
+  expect(box.y).toBeGreaterThanOrEqual(sheetBox.y)
+  expect(box.y + box.height).toBeLessThanOrEqual(sheetBox.y + sheetBox.height + 1)
+  expect(await auditControls(page, '[role=dialog]')).toEqual({ bad: [], small: [] })
+})
+
+test('on a tablet the picker stays in the drawer, off the canvas, with 44px targets', async ({
+  page,
+}) => {
+  await open(page, { width: 820, height: 1180 })
+  await page.getByTestId('halo-controls-button').click()
+  await page.waitForTimeout(400)
+  await page.getByTestId('halo-background-swatch').click()
+  const box = (await page.getByRole('dialog').boundingBox())!
+  const drawer = (await page.getByTestId('halo-panel').boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(drawer.x)
+  expect(box.x + box.width).toBeLessThanOrEqual(drawer.x + drawer.width + 1)
+  expect(await auditControls(page, '[role=dialog]')).toEqual({ bad: [], small: [] })
+})

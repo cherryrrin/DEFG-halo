@@ -198,7 +198,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--brand-scale-300);
-  width: min(18rem, calc(100vw - var(--brand-scale-400)));
+  /* As wide as the panel or sheet it opens from (the anchor): 16rem to 24rem. */
+  width: clamp(16rem, var(--radix-popover-trigger-width, 18rem), 24rem);
+  max-width: calc(100vw - var(--brand-scale-400));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
   padding: var(--brand-scale-300);
   border: var(--alias-border-width-sm) solid var(--border-default);
   border-radius: var(--alias-border-radius-sm);
@@ -265,8 +269,68 @@
   grid-template-columns: 1fr 1fr 1fr;
   gap: var(--brand-scale-200);
 }
-.ctl-picker-hexbox {
-  grid-column: 1 / -1;
+.ctl-picker-fields[data-format='hex'] {
+  grid-template-columns: 1fr;
+}
+.ctl-picker-formatrow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--brand-scale-200);
+}
+.ctl-picker-format {
+  flex: 1;
+  min-width: 0;
+}
+.ctl-picker-eyedropper {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--brand-scale-800);
+  height: var(--brand-scale-800);
+  padding: 0;
+  border: var(--alias-border-width-sm) solid var(--border-default);
+  border-radius: var(--alias-border-radius-sm);
+  background: var(--surface-page);
+  color: var(--icon-default);
+  cursor: pointer;
+}
+.ctl-picker-eyedropper:hover {
+  border-color: var(--border-action-hover);
+}
+.ctl-picker-eyedropper:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+.ctl-picker-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-200);
+}
+.ctl-picker-swatchgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--brand-scale-200);
+}
+.ctl-picker-swatchgrid .ctl-swatch-button[aria-pressed='true'] {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+.ctl-picker-empty {
+  margin: 0;
+  color: var(--text-caption);
+  font-size: var(--responsive-paragraph-xsm-font-size);
+}
+.ctl-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .ctl-rgb-channel {
   display: flex;
@@ -446,4 +510,48 @@
   background: var(--surface-disabled);
   color: var(--text-disabled);
   cursor: not-allowed;
+}
+
+/* Solid | Gradient tabs and the gradient's two color buttons, inside the background picker. */
+.ctl-picker-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--brand-scale-50);
+  padding: var(--brand-scale-50);
+  border-radius: var(--alias-border-radius-sm);
+  background: var(--surface-default-grey-light);
+}
+.ctl-picker-tab {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: var(--brand-scale-800);
+  padding: 0 var(--brand-scale-200);
+  border: 0;
+  border-radius: var(--alias-border-radius-sm);
+  background: transparent;
+  color: var(--text-caption);
+  font-family: var(--font-sans);
+  font-size: var(--responsive-paragraph-sm-font-size);
+  cursor: pointer;
+}
+.ctl-picker-tab[aria-selected='true'] {
+  background: var(--surface-page);
+  color: var(--text-headings);
+}
+.ctl-picker-tab:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+.ctl-picker-stops {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-scale-200);
+}
+.ctl-picker-stops .ctl-swatch-button[aria-pressed='true'] {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+.ctl-picker-angle {
+  margin-left: auto;
+  width: 7rem;
 }

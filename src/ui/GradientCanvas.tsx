@@ -5,7 +5,7 @@ import { createAuraRenderer, type AuraRenderer } from '../engine/renderer'
 import { useLayout, type Layout } from './layout'
 import { usePrefs } from './prefs'
 import { previewScale } from './quality'
-import { canvasBaseHex, useHaloStore } from './store'
+import { useHaloStore } from './store'
 
 /** After a change, how long a phone keeps drawing at reduced quality before it sharpens. */
 const SETTLE_MS = 220
@@ -70,7 +70,7 @@ export function GradientCanvas() {
               Math.max(1, Math.round(recipe.canvas.width * scale)),
               Math.max(1, Math.round(recipe.canvas.height * scale)),
             )
-      renderer.draw(compileRecipe(shown, canvasBaseHex(recipe), at))
+      renderer.draw(compileRecipe(shown, at))
       canvas.setAttribute('data-render-scale', scale.toFixed(2))
       if (import.meta.env.DEV) {
         const debug = (window as unknown as { haloDebug?: { draws: number } }).haloDebug

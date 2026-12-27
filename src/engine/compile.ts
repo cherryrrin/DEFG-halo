@@ -1,5 +1,6 @@
 import type { Rgb01 } from './color'
 import { bakeRamp } from './ramp'
+import { bakeBackground } from './background'
 import { hexToRgb } from './hex'
 import type { Recipe } from './recipe'
 import type { ShapeLayer, ShapeType } from './shapes'
@@ -33,8 +34,17 @@ export interface ShapeUniforms {
 
 export interface AuraUniforms {
   resolution: [number, number]
-  /** The canvas base color (from the brand file), 0 to 1. */
+  /** The background color (a solid's color, or a gradient's first color), 0 to 1. */
   base: Rgb01
+  background: {
+    gradient: boolean
+    /** Unit vector the gradient runs along (artboard y points up here). */
+    dir: [number, number]
+    /** How far the gradient runs across the artboard, in pixels. */
+    extent: number
+    /** Gradient only: the baked colors, like a shape's ramp. Empty for a solid. */
+    ramp: Float32Array
+  }
   shapes: ShapeUniforms[]
   /** The middle of all the shapes, and how far the light's ramp reaches. */
   lightCenter: [number, number]
@@ -197,16 +207,14 @@ function compileShape(
  * the only thing that moves: the clock lives in the interface, never here. Phase 0 and
  * phase 1 are the same frame, so the loop is seamless. Ignored when motion is Still.
  */
-export function compileRecipe(
-  recipe: Recipe,
-  baseHex: string,
-  phase: number = 0,
-): AuraUniforms {
+export function compileRecipe(recipe: Recipe, phase: number = 0): AuraUniforms {
   const { width, height } = recipe.canvas
   const side = Math.min(width, height)
   const { light, grain } = recipe
 
-  const [r, g, b] = hexToRgb(baseHex)
+  const bg = recipe.background
+  const [r, g, b] = hexToRgb(bg.kind === 'solid' ? bg.color : bg.from)
+  const bgAngle = bg.kind === 'gradient' ? (bg.angle * Math.PI) / 180 : 0
 
   // Motion: everything below is periodic in the loop phase, and scaled by the strength.
   // Breathe swells and settles in place. Drift travels: the shapes wander along a
@@ -278,6 +286,15 @@ export function compileRecipe(
   return {
     resolution: [width, height],
     base: [r / 255, g / 255, b / 255],
+    background: {
+      gradient: bg.kind === 'gradient',
+      dir: [Math.sin(bgAngle) || 0, Math.cos(bgAngle) || 0],
+      extent: Math.max(
+        1e-6,
+        Math.abs(width * Math.sin(bgAngle)) + Math.abs(height * Math.cos(bgAngle)),
+      ),
+      ramp: bakeBackground(bg),
+    },
     shapes: compiled.map((c) => c.uniforms),
     lightCenter,
     lightReach: reach,
