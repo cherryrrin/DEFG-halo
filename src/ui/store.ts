@@ -24,10 +24,14 @@ import { readRecipeFromHash } from '../engine/share'
 
 const brand = brands[defaultBrandId]
 
-/** The brand's starter palettes, as Halo palettes (stops from the shape outward). */
+/**
+ * The brand's starter palettes, as Halo palettes. The first color is the core of the glow, so
+ * the lightest color (highlight) goes first and the darkest (base) last: a bright glowing
+ * core that fades out into the deep color.
+ */
 export const brandPalettes = brand.palettes.map((p) => ({
   id: p.id,
-  palette: createPalette(p.name, [p.base.hex, p.accent.hex, p.highlight.hex]),
+  palette: createPalette(p.name, [p.highlight.hex, p.accent.hex, p.base.hex]),
 }))
 
 /** The canvas base color for each mode comes from the brand file (Figma Surface/page). */
