@@ -15,7 +15,6 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { parseHex } from '../engine/hex'
 import {
   MAX_RAMP_STOPS,
   MIDPOINT_RANGE,
@@ -23,7 +22,6 @@ import {
   addRampStop,
   moveRampColors,
   previewStops,
-  rampFromPalette,
   removeRampStop,
   resolveStops,
   reverseRamp,
@@ -34,7 +32,7 @@ import {
   type RampSpace,
   type RampStop,
 } from '../engine/ramp'
-import { Button, Select, Slider } from './controls'
+import { Button, ColorPicker, Select, Slider } from './controls'
 import { beginAdjusting } from './prefs'
 import { useHaloStore } from './store'
 
@@ -121,8 +119,7 @@ function StopRow({
     transition,
     isDragging,
   } = useSortable({ id })
-  const [hexDraft, setHexDraft] = useState<string | null>(null)
-  const name = `Stop ${index + 1}`
+  const name = `Point ${index + 1}`
   const source =
     stop.link === null ? 'custom' : String(Math.min(stop.link, palette.length - 1))
   return (
@@ -158,29 +155,10 @@ function StopRow({
       </button>
       <div className="halo-grad-fields">
         <div className="halo-grad-line">
-          <input
-            type="color"
-            className="ctl-color-swatch"
-            aria-label={`${name} color picker`}
-            value={hex.toLowerCase()}
-            onChange={(event) =>
-              onChange({ color: event.target.value.toUpperCase(), link: null })
-            }
-          />
-          <input
-            type="text"
-            className="ctl-input ctl-color-hex"
-            aria-label={`${name} hex`}
-            spellCheck={false}
-            autoComplete="off"
-            value={hexDraft ?? hex}
-            aria-invalid={(hexDraft !== null && parseHex(hexDraft) === null) || undefined}
-            onChange={(event) => {
-              setHexDraft(event.target.value)
-              const parsed = parseHex(event.target.value)
-              if (parsed) onChange({ color: parsed, link: null })
-            }}
-            onBlur={() => setHexDraft(null)}
+          <ColorPicker
+            label={name}
+            value={hex}
+            onChange={(color) => onChange({ color, link: null })}
           />
           <select
             className="ctl-input halo-grad-source"
@@ -195,7 +173,7 @@ function StopRow({
             <option value="custom">Custom</option>
             {palette.map((_, i) => (
               <option key={i} value={String(i)}>
-                Palette {i + 1}
+                Color {i + 1}
               </option>
             ))}
           </select>
@@ -334,7 +312,7 @@ export function GradientEditor({ shapeIndex }: { shapeIndex: number }) {
 
   return (
     <div className="halo-grad" data-testid="halo-gradient">
-      <div className="ctl-label">Glow gradient</div>
+      <div className="ctl-label">Custom gradient</div>
       <div className="halo-grad-bar-wrap">
         <div
           ref={barRef}
@@ -365,7 +343,7 @@ export function GradientEditor({ shapeIndex }: { shapeIndex: number }) {
               data-testid="halo-grad-handle"
               data-selected={i === sel || undefined}
               data-removing={removing === i || undefined}
-              aria-label={`Stop ${i + 1} at ${percent(stop.position)}%`}
+              aria-label={`Point ${i + 1} at ${percent(stop.position)}%`}
               aria-pressed={i === sel}
               style={{
                 left: `${stop.position * 100}%`,
@@ -387,7 +365,7 @@ export function GradientEditor({ shapeIndex }: { shapeIndex: number }) {
           disabled={ramp.stops.length >= MAX_RAMP_STOPS}
           onClick={addInTheBiggestGap}
         >
-          Add stop
+          Add point
         </Button>
         <Button onClick={() => put(reverseRamp(current()))}>Reverse</Button>
       </div>
@@ -421,7 +399,7 @@ export function GradientEditor({ shapeIndex }: { shapeIndex: number }) {
 
       {midpointStop && (
         <Slider
-          label={`Midpoint, stop ${sel + 1} to ${sel + 2}`}
+          label={`Midpoint, point ${sel + 1} to ${sel + 2}`}
           value={midpointStop.midpoint}
           min={MIDPOINT_RANGE[0]}
           max={MIDPOINT_RANGE[1]}
@@ -440,7 +418,6 @@ export function GradientEditor({ shapeIndex }: { shapeIndex: number }) {
           { value: 'srgb', label: 'sRGB' },
         ]}
       />
-      <Button onClick={() => put(rampFromPalette(palette))}>Use palette colors</Button>
     </div>
   )
 }

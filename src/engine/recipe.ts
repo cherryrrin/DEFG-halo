@@ -167,7 +167,9 @@ export function createDefaultRecipe(palette: Palette): Recipe {
     canvas: canvasFor('hero'),
     canvasBase: 'dark',
     palette,
-    shapes: [createShape('box', { ramp: rampFromPalette(palette.stops) })],
+    shapes: [
+      createShape('box', { ramp: rampFromPalette(palette.stops), fill: { mode: 'all' } }),
+    ],
     layers: 3,
     warp: 0.3,
     light: { angle: 135, softness: 0.5, intensity: 0.4 },

@@ -52,6 +52,7 @@ const SAME = {
   opacity: 1,
   // The default gradient (the helper keeps the previous shape's settings otherwise).
   ramp: null,
+  fill: { mode: 'all' },
 }
 const OWN: Record<string, object> = {
   box: { width: 0.5, height: 0.3, roundness: 0.3 },
@@ -88,7 +89,7 @@ test('retention, rotation, position, spread, gradient and opacity work on every 
       { rotation: 60 },
       { x: 0.3 },
       { spread: 0.15 },
-      { ramp: OTHER_RAMP },
+      { ramp: OTHER_RAMP, fill: { mode: 'custom' } },
       { opacity: 0.4 },
     ]) {
       await setShapes(page, [{ ...SAME, type, spread: 0.3, ...patch }], { seed: 7 })
@@ -131,7 +132,7 @@ test('the type dropdown shows each type its own sliders', async ({ page }) => {
     ]) {
       await expect(p.getByRole('slider', { name })).toBeVisible()
     }
-    await expect(p.getByTestId('halo-gradient')).toBeVisible()
+    await expect(p.getByLabel('Color', { exact: true }).first()).toBeVisible()
   }
 })
 

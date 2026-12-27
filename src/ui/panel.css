@@ -1,6 +1,11 @@
 .halo-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--brand-scale-100);
+}
+/* A button's label never wraps onto two lines; the row wraps instead. */
+.halo-row > .ctl-button {
+  white-space: nowrap;
 }
 .halo-note {
   margin: 0;

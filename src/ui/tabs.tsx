@@ -7,6 +7,7 @@ import {
   SHAPE_TYPES,
   SHAPE_STEPS,
   MAX_SHAPES,
+  type ShapeFill,
   type ShapeKey,
   type ShapeType,
   LOOP_DURATIONS,
@@ -52,6 +53,15 @@ function ShapeSlider({ name }: { name: ShapeKey }) {
 }
 
 /** Everything the panel sections read from the store, shared by all the tabs. */
+const fillValue = (fill: ShapeFill) =>
+  fill.mode === 'one' ? `one-${fill.index}` : fill.mode
+const fillFromValue = (value: string): ShapeFill =>
+  value.startsWith('one-')
+    ? { mode: 'one', index: Number(value.slice(4)) }
+    : value === 'custom'
+      ? { mode: 'custom' }
+      : { mode: 'all' }
+
 function usePanelState() {
   const recipe = useHaloStore((s) => s.recipe)
   const selectedShape = useHaloStore((s) => s.selectedShape)
@@ -187,7 +197,20 @@ export function ShapesTab() {
             <ShapeSlider key={`${index}-${key}`} name={key} />
           ),
         )}
-        <GradientEditor shapeIndex={index} />
+        <Select
+          label="Color"
+          value={fillValue(shape.fill)}
+          onChange={(v) => updateShape(index, { fill: fillFromValue(v) })}
+          options={[
+            { value: 'all', label: 'All colors' },
+            ...recipe.palette.stops.map((_, i) => ({
+              value: `one-${i}`,
+              label: `Color ${i + 1}`,
+            })),
+            { value: 'custom', label: 'Custom gradient' },
+          ]}
+        />
+        {shape.fill.mode === 'custom' && <GradientEditor shapeIndex={index} />}
       </Section>
       <Section title="Aura">
         <Slider

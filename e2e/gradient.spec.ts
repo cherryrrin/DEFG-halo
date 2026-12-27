@@ -11,6 +11,9 @@ const stops = async (page: Page) => (await recipe(page)).shapes[0].ramp.stops as
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 1100 })
   await page.goto('/')
+  // The editor belongs to "Custom gradient"; switch the shape to it (same picture).
+  await page.getByLabel('Color', { exact: true }).first().click()
+  await page.getByRole('option', { name: 'Custom gradient' }).click()
   await expect(page.getByTestId('halo-gradient')).toBeVisible()
   await page.getByTestId('halo-gradient').scrollIntoViewIfNeeded()
 })
@@ -34,7 +37,7 @@ test('selecting a handle highlights its row, and selecting a row highlights its 
 }) => {
   await handles(page).nth(1).click()
   await expect(rows(page).nth(1)).toHaveAttribute('data-selected', 'true')
-  await rows(page).nth(2).getByLabel('Stop 3 hex').click()
+  await rows(page).nth(2).getByLabel('Point 3 color source').focus()
   await expect(handles(page).nth(2)).toHaveAttribute('data-selected', 'true')
   await expect(rows(page).nth(1)).not.toHaveAttribute('data-selected', 'true')
 })
@@ -67,7 +70,7 @@ test('click the bar to add a stop; drag a handle away or press Delete to remove 
   await expect(
     rows(page)
       .first()
-      .getByRole('button', { name: /Remove Stop/ }),
+      .getByRole('button', { name: /Remove Point/ }),
   ).toBeDisabled()
 })
 
@@ -93,7 +96,9 @@ test('typing a position, hex and opacity edits the stop; a typed hex detaches it
   page,
 }) => {
   const row = rows(page).nth(1)
-  await row.getByLabel('Stop 2 hex').fill('#2255ff')
+  await row.getByRole('button', { name: /^Point 2, #/ }).click()
+  await page.getByLabel('Point 2 hex').fill('#2255ff')
+  await page.keyboard.press('Escape')
   let s = await stops(page)
   expect(s[1]).toMatchObject({ color: '#2255FF', link: null })
   const opacity = row.getByLabel('Opacity', { exact: true })
@@ -113,11 +118,19 @@ test('a linked stop follows palette changes; a custom one does not', async ({ pa
   expect(before).toBe(1)
   await page.evaluate(() => (window as any).haloStore.getState().editStop(1, '#00AA55'))
   // The row shows the new palette color.
-  await expect(rows(page).nth(1).getByLabel('Stop 2 hex')).toHaveValue('#00AA55')
+  await expect(
+    rows(page)
+      .nth(1)
+      .getByRole('button', { name: /^Point 2, #00AA55/ }),
+  ).toBeVisible()
   // Detach it: now palette edits don't reach it.
-  await rows(page).nth(1).getByLabel('Stop 2 color source').selectOption('custom')
+  await rows(page).nth(1).getByLabel('Point 2 color source').selectOption('custom')
   await page.evaluate(() => (window as any).haloStore.getState().editStop(1, '#AA0000'))
-  await expect(rows(page).nth(1).getByLabel('Stop 2 hex')).toHaveValue('#00AA55')
+  await expect(
+    rows(page)
+      .nth(1)
+      .getByRole('button', { name: /^Point 2, #00AA55/ }),
+  ).toBeVisible()
 })
 
 test('Reverse mirrors the gradient; the stops list moves colors but keeps positions', async ({
