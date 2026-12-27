@@ -85,19 +85,22 @@ test.describe('styleguide', () => {
         ).toBeHidden()
       })
 
-      test('ColorField takes hex and RGB, and refuses anything else', async ({
+      test('ColorPicker opens from its swatch, takes hex and RGB, and refuses anything else', async ({
         page,
       }) => {
         const box = await scope(page, mode)
+        const swatch = box.getByRole('button', { name: /^Accent, #/ })
+        // The boxes live inside the picker, not on the page.
+        await expect(box.getByLabel('Accent hex')).toHaveCount(0)
+        await swatch.click()
         const hex = box.getByLabel('Accent hex')
         const red = box.getByLabel('Accent red')
-        const swatch = box.getByLabel('Accent swatch')
 
         await hex.fill('#3182F6')
         await expect(red).toHaveValue('49')
         await expect(box.getByLabel('Accent green')).toHaveValue('130')
         await expect(box.getByLabel('Accent blue')).toHaveValue('246')
-        await expect(swatch).toHaveValue('#3182f6')
+        await expect(swatch).toHaveAttribute('aria-label', /#3182F6/)
 
         await red.fill('255')
         await expect(hex).toHaveValue('#FF82F6')
@@ -106,13 +109,27 @@ test.describe('styleguide', () => {
         await hex.fill('cmyk(0,100,100,0)')
         await expect(hex).toHaveAttribute('aria-invalid', 'true')
         await expect(box.getByRole('alert')).toContainText('hex')
-        await expect(swatch).toHaveValue('#ff82f6') // unchanged
+        await expect(swatch).toHaveAttribute('aria-label', /#FF82F6/) // unchanged
 
         // Leaving the box puts the real value back.
         await hex.blur()
         await expect(hex).toHaveValue('#FF82F6')
         await expect(box.getByRole('alert')).toHaveCount(0)
-        await expect(box.getByLabel('Accent (disabled) hex')).toBeDisabled()
+
+        // The square and the hue strip change the color too.
+        const square = box.getByRole('application', { name: /saturation and brightness/ })
+        await square.scrollIntoViewIfNeeded()
+        await page.waitForTimeout(150)
+        const area = (await square.boundingBox())!
+        await page.mouse.click(area.x + area.width * 0.9, area.y + area.height * 0.1)
+        await expect(hex).toHaveValue(/^#[0-9A-F]{6}$/)
+        await box.getByLabel('Accent hue').fill('240')
+        await expect(box.getByLabel('Accent blue')).toHaveValue(/^2[3-5]\d$/)
+        await page.keyboard.press('Escape')
+        await expect(box.getByLabel('Accent hex')).toHaveCount(0)
+        await expect(
+          box.getByRole('button', { name: /^Accent \(disabled\), #/ }),
+        ).toBeDisabled()
       })
     })
   }

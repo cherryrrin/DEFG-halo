@@ -1,4 +1,3 @@
-import { MAX_STOPS, MIN_STOPS } from '../engine/color'
 import {
   CANVAS_PRESETS,
   LIMITS,
@@ -17,9 +16,9 @@ import {
   type Recipe,
 } from '../engine/recipe'
 import { Button, Section, Select, Slider, Toggle } from './controls'
-import { brandPalettes, useHaloStore } from './store'
+import { useHaloStore } from './store'
 import { GradientEditor } from './GradientEditor'
-import { StopList } from './StopList'
+import { ColorSwatches } from './ColorsSection'
 import { ExportSection } from './ExportSection'
 import { ImportSection } from './ImportSection'
 import { useLayout } from './layout'
@@ -55,13 +54,10 @@ function ShapeSlider({ name }: { name: ShapeKey }) {
 /** Everything the panel sections read from the store, shared by all the tabs. */
 function usePanelState() {
   const recipe = useHaloStore((s) => s.recipe)
-  const paletteId = useHaloStore((s) => s.paletteId)
   const selectedShape = useHaloStore((s) => s.selectedShape)
-  const { update, applyPreset, choosePalette, newSeed, setCanvasPreset } =
-    useHaloStore.getState()
+  const { update, applyPreset, newSeed, setCanvasPreset } = useHaloStore.getState()
   const { selectShape, updateShape, addShape, removeShape, duplicateShape, moveShape } =
     useHaloStore.getState()
-  const { addPaletteStop, removePaletteStop } = useHaloStore.getState()
 
   const index = Math.min(selectedShape, recipe.shapes.length - 1)
   const shape = recipe.shapes[index]
@@ -70,23 +66,14 @@ function usePanelState() {
   const grain = (key: keyof Recipe['grain']) => (value: number) =>
     update((r) => ({ ...r, grain: { ...r.grain, [key]: value } }))
 
-  const { stops } = recipe.palette
-  const paletteOptions = [
-    ...brandPalettes.map((p) => ({ value: p.id, label: p.palette.name })),
-    ...(paletteId === 'custom' ? [{ value: 'custom', label: 'Custom' }] : []),
-  ]
   return {
     recipe,
-    paletteId,
     index,
     shape,
-    stops,
-    paletteOptions,
     light,
     grain,
     update,
     applyPreset,
-    choosePalette,
     newSeed,
     setCanvasPreset,
     selectShape,
@@ -95,8 +82,6 @@ function usePanelState() {
     removeShape,
     duplicateShape,
     moveShape,
-    addPaletteStop,
-    removePaletteStop,
   }
 }
 
@@ -239,35 +224,10 @@ export function ShapesTab() {
 }
 
 export function ColorTab() {
-  const {
-    paletteId,
-    stops,
-    paletteOptions,
-    choosePalette,
-    addPaletteStop,
-    removePaletteStop,
-  } = usePanelState()
   return (
     <>
-      <Section title="Palette colors">
-        <Select
-          label="Palette"
-          value={paletteId}
-          onChange={choosePalette}
-          options={paletteOptions}
-        />
-        <StopList />
-        <div className="halo-row">
-          <Button disabled={stops.length >= MAX_STOPS} onClick={addPaletteStop}>
-            Add color
-          </Button>
-          <Button
-            disabled={stops.length <= MIN_STOPS}
-            onClick={() => removePaletteStop(stops.length - 1)}
-          >
-            Remove last
-          </Button>
-        </div>
+      <Section title="Colors">
+        <ColorSwatches />
       </Section>
       <ImportSection />
     </>

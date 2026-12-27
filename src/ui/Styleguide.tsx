@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Button,
-  ColorField,
+  ColorPicker,
   PortalContext,
   Section,
   Select,
@@ -67,9 +67,9 @@ function Showcase({ mode }: { mode: 'light' | 'dark' }) {
             disabled
           />
         </Section>
-        <Section title="ColorField">
-          <ColorField label="Accent" value={color} onChange={setColor} />
-          <ColorField
+        <Section title="ColorPicker">
+          <ColorPicker label="Accent" value={color} onChange={setColor} />
+          <ColorPicker
             label="Accent (disabled)"
             value="#6D40CC"
             onChange={() => {}}

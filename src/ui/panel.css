@@ -345,3 +345,67 @@
 .halo-grad-remove:focus-visible {
   outline: var(--alias-border-width-md) solid var(--border-focus);
 }
+
+/* ---------- Colors: swatch row and the center-to-edge bar ---------- */
+
+.halo-colors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-200);
+}
+.halo-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--brand-scale-200);
+}
+.halo-swatch-slot {
+  display: flex;
+  touch-action: manipulation;
+}
+.halo-swatch-slot[data-dragging] {
+  z-index: 2;
+  opacity: 0.85;
+}
+.halo-swatch-slot .ctl-swatch-button {
+  width: var(--brand-scale-1100);
+  height: var(--brand-scale-1100);
+  cursor: grab;
+}
+.halo-swatch-add {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--brand-scale-1100);
+  height: var(--brand-scale-1100);
+  border: var(--alias-border-width-sm) dashed var(--border-default);
+  border-radius: var(--alias-border-radius-sm);
+  color: var(--text-body);
+  font-size: var(--responsive-paragraph-md-font-size);
+  cursor: pointer;
+}
+.halo-swatch-add:hover {
+  border-color: var(--border-action-hover);
+  color: var(--text-action-hover);
+}
+.halo-swatch-add:focus-visible {
+  outline: var(--alias-border-width-md) solid var(--border-focus);
+  outline-offset: var(--brand-scale-50);
+}
+.halo-order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--brand-scale-100);
+}
+.halo-order-bar {
+  height: var(--brand-scale-200);
+  border-radius: var(--alias-border-radius-round);
+}
+.halo-order-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--responsive-paragraph-xsm-font-size);
+  color: var(--text-caption);
+}

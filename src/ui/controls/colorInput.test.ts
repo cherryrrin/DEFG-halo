@@ -39,3 +39,19 @@ describe('RGB conversion', () => {
     expect(parseChannel('abc')).toBeNull()
   })
 })
+
+describe('hsv', () => {
+  it('round-trips colors through the picker model', async () => {
+    const { hsvToRgb, rgbToHsv } = await import('./colorInput')
+    for (const hex of [
+      '#F6333F',
+      '#941F26',
+      '#FBADB2',
+      '#000000',
+      '#FFFFFF',
+      '#3A5BFF',
+    ]) {
+      expect(rgbToHex(hsvToRgb(rgbToHsv(hexToRgb(hex))))).toBe(hex)
+    }
+  })
+})

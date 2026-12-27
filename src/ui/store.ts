@@ -35,14 +35,6 @@ export function canvasBaseHex(recipe: Recipe): string {
   return brand.background[recipe.canvasBase === 'dark' ? 'dark' : 'light'].hex
 }
 
-/** The palette id to show for a recipe: a brand palette if the stops match, else 'custom'. */
-function paletteIdFor(recipe: Recipe): string {
-  const same = brandPalettes.find(
-    (p) => p.palette.stops.join() === recipe.palette.stops.join(),
-  )
-  return same?.id ?? 'custom'
-}
-
 /** A recipe from the link's hash, or a plain-language problem. Run once at startup. */
 function startFromLink(): { recipe: Recipe | null; notice: string | null } {
   try {
@@ -70,8 +62,6 @@ interface HaloState {
   playing: boolean
   setPlaying: (playing: boolean) => void
   setCanvasPreset: (id: CanvasPresetId) => void
-  /** Which brand palette is selected, or 'custom' once a color was edited. */
-  paletteId: string
   /** Replace the recipe with a changed copy; numbers are kept in range. */
   update: (change: (recipe: Recipe) => Recipe) => void
   /** Which shape in the list the panel is editing. */
@@ -86,7 +76,6 @@ interface HaloState {
   moveShape: (index: number, delta: -1 | 1) => void
   /** Circle and Rectangle: set the selected shape's sliders. */
   applyPreset: (id: ShapePresetId) => void
-  choosePalette: (id: string) => void
   editStop: (index: number, hex: string) => void
   addPaletteStop: () => void
   /** Use these colors (2 to 5) as the gradient: the colors of the shapes. */
@@ -134,11 +123,9 @@ function withPalette(
 
 export const useHaloStore = create<HaloState>((set, get) => ({
   recipe: start.recipe ?? startingRecipe(),
-  paletteId: start.recipe ? paletteIdFor(start.recipe) : brandPalettes[0].id,
   notice: start.notice,
   setNotice: (notice) => set({ notice }),
-  loadRecipe: (recipe) =>
-    set({ recipe, paletteId: paletteIdFor(recipe), selectedShape: 0 }),
+  loadRecipe: (recipe) => set({ recipe, selectedShape: 0 }),
   phase: null,
   setPhase: (phase) => set({ phase }),
   playing: !prefersReducedMotion(),
@@ -230,34 +217,23 @@ export const useHaloStore = create<HaloState>((set, get) => ({
       ),
     }))
   },
-  choosePalette: (id) => {
-    const found = brandPalettes.find((p) => p.id === id)
-    if (!found) return
-    set({ paletteId: id })
-    get().update((r) => withPalette(r, found.palette, { kind: 'replace' }))
-  },
   editStop: (index, hex) => {
-    set({ paletteId: 'custom' })
     get().update((r) => ({ ...r, palette: setStop(r.palette, index, hex) }))
   },
   applyStops: (stops, name) => {
-    set({ paletteId: 'custom' })
     get().update((r) =>
       withPalette(r, createPalette(name, stops.slice(0, MAX_STOPS)), { kind: 'replace' }),
     )
   },
   addPaletteStop: () => {
-    set({ paletteId: 'custom' })
     get().update((r) => withPalette(r, addStop(r.palette), { kind: 'add' }))
   },
   removePaletteStop: (index) => {
-    set({ paletteId: 'custom' })
     get().update((r) =>
       withPalette(r, removeStop(r.palette, index), { kind: 'remove', index }),
     )
   },
   movePaletteStop: (from, to) => {
-    set({ paletteId: 'custom' })
     get().update((r) =>
       withPalette(r, moveStop(r.palette, from, to), { kind: 'move', from, to }),
     )
