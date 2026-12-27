@@ -17,7 +17,9 @@ test('the everyday controls are visible and the rare ones are folded under Advan
     await expect(slider(page, name)).toBeVisible()
   }
   await expect(slider(page, 'Corner roundness')).toBeVisible()
-  await expect(panel(page).getByRole('button', { name: 'Shuffle' })).toBeVisible()
+  await expect(
+    panel(page).getByRole('button', { name: 'Shuffle variation' }),
+  ).toBeVisible()
   await expect(panel(page).getByRole('combobox', { name: 'Speed' })).toBeVisible()
   await expect(panel(page).getByRole('button', { name: 'Download PNG' })).toBeVisible()
   // Folded away to start with.
@@ -73,7 +75,7 @@ test('Shuffle gives a new seed, the same way every time; there is no New seed bu
   const seed = () =>
     page.evaluate(() => (window as any).haloStore.getState().recipe.seed as number)
   const first = await seed()
-  await panel(page).getByRole('button', { name: 'Shuffle' }).click()
+  await panel(page).getByRole('button', { name: 'Shuffle variation' }).click()
   const second = await seed()
   expect(second).not.toBe(first)
   // Shuffling from the same seed gives the same next seed.
@@ -82,7 +84,7 @@ test('Shuffle gives a new seed, the same way every time; there is no New seed bu
       (window as any).haloStore.getState().update((r: object) => ({ ...r, seed: s })),
     first,
   )
-  await panel(page).getByRole('button', { name: 'Shuffle' }).click()
+  await panel(page).getByRole('button', { name: 'Shuffle variation' }).click()
   expect(await seed()).toBe(second)
 })
 
@@ -111,4 +113,22 @@ test('Speed is Slow, Medium or Fast, and matches the loop length', async ({ page
   await panel(page).getByRole('combobox', { name: 'Speed' }).click()
   await page.getByRole('option', { name: 'Slow' }).click()
   expect((await motion()).duration).toBe(16)
+})
+
+test('Export hint says "section" on desktop and "tab" on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.getByText('in the Motion section to record a loop')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('tab', { name: 'Export' }).click()
+  await expect(page.getByText('in the Motion tab to record a loop')).toBeVisible()
+})
+
+test('Shuffle variation has a short tooltip', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Shuffle variation' })).toHaveAttribute(
+    'title',
+    /different version/,
+  )
 })

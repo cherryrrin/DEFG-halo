@@ -367,9 +367,9 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: var(--brand-scale-800);
-  border-top: var(--alias-border-width-sm) solid var(--border-default);
+  justify-content: flex-start;
+  gap: var(--brand-scale-100);
+  min-height: var(--brand-scale-600);
   color: var(--text-caption);
   font-family: var(--font-sans);
   font-size: var(--responsive-paragraph-sm-font-size);
@@ -383,6 +383,7 @@
   outline-offset: var(--brand-scale-50);
 }
 .halo-advanced-chevron {
+  flex: none;
   transition: transform 120ms ease;
 }
 .halo-advanced-trigger[data-state='open'] .halo-advanced-chevron {

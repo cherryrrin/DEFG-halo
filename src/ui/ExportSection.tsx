@@ -12,6 +12,7 @@ import { parseRecipe, serializeRecipe } from '../engine/recipe'
 import { buildRecipeLink } from '../engine/share'
 import { Advanced } from './Advanced'
 import { Button, Section, Select } from './controls'
+import { useLayout } from './layout'
 import { canvasBaseHex, useHaloStore } from './store'
 
 function download(blob: Blob, name: string) {
@@ -30,6 +31,7 @@ const fileStem = (seed: number, preset: string) => `halo-${preset}-seed${seed}`
 /** Everything that gets the picture out of Halo: PNG, looping WebM, recipe file, link. */
 export function ExportSection() {
   const recipe = useHaloStore((s) => s.recipe)
+  const layout = useLayout()
   const notice = useHaloStore((s) => s.notice)
   const { setNotice, loadRecipe } = useHaloStore.getState()
   const [imageSide, setImageSide] = useState(String(IMAGE_SIZES[1]))
@@ -123,7 +125,9 @@ export function ExportSection() {
       </Button>
       {recipe.motion.mode === 'still' && (
         <p className="halo-note">
-          Pick Breathe or Drift in the Motion tab to record a loop.
+          Pick Breathe or Drift in{' '}
+          {layout === 'mobile' ? 'the Motion tab' : 'the Motion section'} to record a
+          loop.
         </p>
       )}
       <Button onClick={copyLink}>Copy shareable link</Button>

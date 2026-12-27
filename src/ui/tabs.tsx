@@ -213,7 +213,12 @@ export function ShapesTab() {
           ]}
         />
         {shape.fill.mode === 'custom' && <GradientEditor shapeIndex={index} />}
-        <Button onClick={newSeed}>Shuffle</Button>
+        <Button
+          onClick={newSeed}
+          title="Try a different version of this picture: same colors and shapes, new organic detail."
+        >
+          Shuffle variation
+        </Button>
         <Advanced id="shapes">
           {(['rotation', 'retention', 'opacity'] as ShapeKey[]).map((key) => (
             <ShapeSlider key={`${index}-${key}`} name={key} />
