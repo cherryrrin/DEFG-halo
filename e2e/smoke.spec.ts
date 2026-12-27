@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openAllAdvanced } from './advanced'
 
 test('shows the artboard and the control panel without errors', async ({ page }) => {
   const errors: string[] = []
@@ -8,6 +9,7 @@ test('shows the artboard and the control panel without errors', async ({ page })
   })
 
   await page.setViewportSize({ width: 1280, height: 720 })
+  await openAllAdvanced(page)
   await page.goto('/')
 
   const canvas = page.getByTestId('halo-canvas')
@@ -19,7 +21,7 @@ test('shows the artboard and the control panel without errors', async ({ page })
 
   const panel = page.getByTestId('halo-panel')
   await expect(panel).toBeVisible()
-  await expect(panel.getByRole('slider', { name: 'Spread' })).toBeVisible()
+  await expect(panel.getByRole('slider', { name: 'Softness', exact: true })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Circle' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Rectangle' })).toBeVisible()
 

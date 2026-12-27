@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { expect, test, type Page } from '@playwright/test'
+import { openAllAdvanced } from './advanced'
 
 async function pixelsOf(page: Page): Promise<string> {
   return page
@@ -37,6 +38,7 @@ const panel = (page: Page) => page.getByTestId('halo-panel')
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
+  await openAllAdvanced(page)
   await page.goto('/')
   await expect(page.getByTestId('halo-canvas')).toBeVisible()
 })
@@ -127,10 +129,10 @@ test('the type dropdown shows each type its own sliders', async ({ page }) => {
       'Position Y',
       'Rotation',
       'Shape retention',
-      'Spread',
+      'Softness',
       'Opacity',
     ]) {
-      await expect(p.getByRole('slider', { name })).toBeVisible()
+      await expect(p.getByRole('slider', { name, exact: true })).toBeVisible()
     }
     await expect(p.getByLabel('Color', { exact: true }).first()).toBeVisible()
   }

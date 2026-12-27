@@ -10,6 +10,7 @@ import {
 } from '../engine/export'
 import { parseRecipe, serializeRecipe } from '../engine/recipe'
 import { buildRecipeLink } from '../engine/share'
+import { Advanced } from './Advanced'
 import { Button, Section, Select } from './controls'
 import { canvasBaseHex, useHaloStore } from './store'
 
@@ -111,24 +112,9 @@ export function ExportSection() {
 
   return (
     <Section title="Export">
-      <Select
-        label="Image size (long side)"
-        value={imageSide}
-        onChange={setImageSide}
-        options={IMAGE_SIZES.filter((s) => s <= MAX_EXPORT_SIDE).map((s) => ({
-          value: String(s),
-          label: sizeLabel(s),
-        }))}
-      />
       <Button variant="primary" disabled={busy !== null} onClick={savePng}>
         {busy === 'png' ? 'Drawing…' : 'Download PNG'}
       </Button>
-      <Select
-        label="Video size (long side)"
-        value={videoSide}
-        onChange={setVideoSide}
-        options={VIDEO_SIZES.map((s) => ({ value: String(s), label: sizeLabel(s) }))}
-      />
       <Button
         disabled={busy !== null || recipe.motion.mode === 'still'}
         onClick={saveWebm}
@@ -140,21 +126,6 @@ export function ExportSection() {
           Pick Breathe or Drift in the Motion tab to record a loop.
         </p>
       )}
-      <div className="halo-row">
-        <Button onClick={saveRecipe}>Download recipe</Button>
-        <Button onClick={() => fileInput.current?.click()}>Open recipe</Button>
-      </div>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        aria-label="Recipe file"
-        onChange={(event) => {
-          void openRecipe(event.target.files?.[0])
-          event.target.value = ''
-        }}
-      />
       <Button onClick={copyLink}>Copy shareable link</Button>
       {link && (
         <input
@@ -165,6 +136,38 @@ export function ExportSection() {
           onFocus={(event) => event.target.select()}
         />
       )}
+      <Advanced id="export">
+        <Select
+          label="Image size (long side)"
+          value={imageSide}
+          onChange={setImageSide}
+          options={IMAGE_SIZES.filter((s) => s <= MAX_EXPORT_SIDE).map((s) => ({
+            value: String(s),
+            label: sizeLabel(s),
+          }))}
+        />
+        <Select
+          label="Video size (long side)"
+          value={videoSide}
+          onChange={setVideoSide}
+          options={VIDEO_SIZES.map((s) => ({ value: String(s), label: sizeLabel(s) }))}
+        />
+        <div className="halo-row">
+          <Button onClick={saveRecipe}>Download recipe</Button>
+          <Button onClick={() => fileInput.current?.click()}>Open recipe</Button>
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          aria-label="Recipe file"
+          onChange={(event) => {
+            void openRecipe(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+      </Advanced>
       {notice && (
         <p className="halo-note" role="status" data-testid="halo-notice">
           {notice}

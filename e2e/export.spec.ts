@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { expect, test, type Page } from '@playwright/test'
+import { openAllAdvanced } from './advanced'
 import fs from 'node:fs'
 
 const ENGINE_EXPORT = '/src/engine/export.ts'
@@ -38,6 +39,7 @@ const PICTURE = {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
+  await openAllAdvanced(page)
   await page.goto('/')
   await expect(page.getByTestId('halo-canvas')).toBeVisible()
   await set(page, PICTURE)

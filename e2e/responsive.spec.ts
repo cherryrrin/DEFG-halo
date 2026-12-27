@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openAllAdvanced } from './advanced'
 
 // Layout tests: which layout each width gets, that the page never scrolls, that the canvas
 // stays fully visible above the mobile sheet at every height, and the sheet's gestures.
@@ -7,6 +8,7 @@ const PHONE = { width: 390, height: 844 }
 
 async function open(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size)
+  await openAllAdvanced(page)
   await page.goto('/')
   await expect(page.getByTestId('halo-canvas')).toBeVisible()
 }
@@ -84,8 +86,8 @@ test.describe('mobile bottom sheet', () => {
 
   test('has five tabs and starts at half height', async ({ page }) => {
     await expect(page.getByRole('tab')).toHaveText([
-      'Shapes',
       'Color',
+      'Shapes',
       'Light',
       'Motion',
       'Export',

@@ -1,22 +1,20 @@
-import { useResolvedTheme, useThemeStore } from '../theme/theme'
-import { Button, Toggle } from './controls'
+import { useThemeStore, type ThemePreference } from '../theme/theme'
+import { Select } from './controls'
 
-/** Light/Dark for Halo's own interface. Follows the OS until you pick one. */
+/** Light/Dark for Halo's own interface. "Same as device" follows the OS until you pick one. */
 export function ThemeToggle() {
   const preference = useThemeStore((state) => state.preference)
   const setPreference = useThemeStore((state) => state.setPreference)
-  const resolved = useResolvedTheme()
-
   return (
-    <>
-      <Toggle
-        label="Dark interface"
-        checked={resolved === 'dark'}
-        onChange={(dark) => setPreference(dark ? 'dark' : 'light')}
-      />
-      {preference !== 'system' && (
-        <Button onClick={() => setPreference('system')}>Follow the system</Button>
-      )}
-    </>
+    <Select
+      label="App theme"
+      value={preference}
+      onChange={(v) => setPreference(v as ThemePreference)}
+      options={[
+        { value: 'system', label: 'Same as device' },
+        { value: 'light', label: 'Light' },
+        { value: 'dark', label: 'Dark' },
+      ]}
+    />
   )
 }

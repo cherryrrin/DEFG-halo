@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { expect, test, type Page } from '@playwright/test'
+import { openAllAdvanced } from './advanced'
 
 // The glow gradient editor: bar, handles, stops list, and the saved pictures of a ramp that
 // ends in transparent on a dark and on a light canvas.
@@ -10,6 +11,7 @@ const stops = async (page: Page) => (await recipe(page)).shapes[0].ramp.stops as
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 1100 })
+  await openAllAdvanced(page)
   await page.goto('/')
   // The editor belongs to "Custom gradient"; switch the shape to it (same picture).
   await page.getByLabel('Color', { exact: true }).first().click()

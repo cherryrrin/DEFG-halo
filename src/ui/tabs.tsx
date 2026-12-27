@@ -34,14 +34,14 @@ const WHOLE: ShapeKey[] = ['sides']
 const DEGREES: ShapeKey[] = ['rotation', 'sweep']
 
 /** A slider for one number of the selected shape. */
-function ShapeSlider({ name }: { name: ShapeKey }) {
+function ShapeSlider({ name, label }: { name: ShapeKey; label?: string }) {
   const selectedShape = useHaloStore((s) => s.selectedShape)
   const shapes = useHaloStore((s) => s.recipe.shapes)
   const index = Math.min(selectedShape, shapes.length - 1)
   const [min, max] = SHAPE_LIMITS[name]
   return (
     <Slider
-      label={SHAPE_CONTROL_LABELS[name]}
+      label={label ?? SHAPE_CONTROL_LABELS[name]}
       value={shapes[index][name]}
       onChange={(v) => useHaloStore.getState().updateShape(index, { [name]: v })}
       min={min}
@@ -128,12 +128,16 @@ export function ShapesTab() {
               : []),
           ]}
         />
-        <Toggle
-          label="Dark canvas"
-          checked={recipe.canvasBase === 'dark'}
-          onChange={(dark) =>
-            update((r) => ({ ...r, canvasBase: dark ? 'dark' : 'light' }))
+        <Select
+          label="Background"
+          value={recipe.canvasBase}
+          onChange={(base) =>
+            update((r) => ({ ...r, canvasBase: base === 'light' ? 'light' : 'dark' }))
           }
+          options={[
+            { value: 'dark', label: 'Dark' },
+            { value: 'light', label: 'Light' },
+          ]}
         />
       </Section>
       <Section title="Shapes">
@@ -192,11 +196,9 @@ export function ShapesTab() {
         {SHAPE_CONTROLS[shape.type].map((key) => (
           <ShapeSlider key={`${index}-${key}`} name={key} />
         ))}
-        {(['x', 'y', 'rotation', 'retention', 'spread', 'opacity'] as ShapeKey[]).map(
-          (key) => (
-            <ShapeSlider key={`${index}-${key}`} name={key} />
-          ),
-        )}
+        {(['x', 'y'] as ShapeKey[]).map((key) => (
+          <ShapeSlider key={`${index}-${key}`} name={key} />
+        ))}
         <Select
           label="Color"
           value={fillValue(shape.fill)}
@@ -211,36 +213,42 @@ export function ShapesTab() {
           ]}
         />
         {shape.fill.mode === 'custom' && <GradientEditor shapeIndex={index} />}
+        <Button onClick={newSeed}>Shuffle</Button>
+        <Advanced id="shapes">
+          {(['rotation', 'retention', 'opacity'] as ShapeKey[]).map((key) => (
+            <ShapeSlider key={`${index}-${key}`} name={key} />
+          ))}
+          <Slider
+            label="Seed"
+            value={recipe.seed}
+            onChange={(v) => update((r) => ({ ...r, seed: v }))}
+            min={0}
+            max={LIMITS.seed[1]}
+            step={1}
+          />
+        </Advanced>
       </Section>
-      <Section title="Aura">
-        <Slider
-          label="Halo layers"
-          value={recipe.layers}
-          onChange={(v) => update((r) => ({ ...r, layers: v }))}
-          min={1}
-          max={6}
-          step={1}
-        />
-        <Slider
-          label="Warp"
-          value={recipe.warp}
-          onChange={(v) => update((r) => ({ ...r, warp: v }))}
-          min={0}
-          max={1}
-          step={0.01}
-          format={pct}
-        />
-      </Section>
-      <Section title="Seed">
-        <Slider
-          label="Seed"
-          value={recipe.seed}
-          onChange={(v) => update((r) => ({ ...r, seed: v }))}
-          min={0}
-          max={LIMITS.seed[1]}
-          step={1}
-        />
-        <Button onClick={newSeed}>New seed</Button>
+      <Section title="Glow softness">
+        <ShapeSlider key={`${index}-spread`} name="spread" label="Softness" />
+        <Advanced id="softness">
+          <Slider
+            label="Halo layers"
+            value={recipe.layers}
+            onChange={(v) => update((r) => ({ ...r, layers: v }))}
+            min={1}
+            max={6}
+            step={1}
+          />
+          <Slider
+            label="Warp"
+            value={recipe.warp}
+            onChange={(v) => update((r) => ({ ...r, warp: v }))}
+            min={0}
+            max={1}
+            step={0.01}
+            format={pct}
+          />
+        </Advanced>
       </Section>
     </>
   )
@@ -266,24 +274,6 @@ export function LightTab() {
     <>
       <Section title="Light">
         <Slider
-          label="Direction"
-          value={recipe.light.angle}
-          onChange={light('angle')}
-          min={-180}
-          max={180}
-          step={1}
-          format={deg}
-        />
-        <Slider
-          label="Softness"
-          value={recipe.light.softness}
-          onChange={light('softness')}
-          min={0}
-          max={1}
-          step={0.01}
-          format={pct}
-        />
-        <Slider
           label="Intensity"
           value={recipe.light.intensity}
           onChange={light('intensity')}
@@ -292,6 +282,26 @@ export function LightTab() {
           step={0.01}
           format={pct}
         />
+        <Advanced id="light">
+          <Slider
+            label="Direction"
+            value={recipe.light.angle}
+            onChange={light('angle')}
+            min={-180}
+            max={180}
+            step={1}
+            format={deg}
+          />
+          <Slider
+            label="Light softness"
+            value={recipe.light.softness}
+            onChange={light('softness')}
+            min={0}
+            max={1}
+            step={0.01}
+            format={pct}
+          />
+        </Advanced>
       </Section>
       <Section title="Grain">
         <Slider
@@ -303,23 +313,35 @@ export function LightTab() {
           step={0.01}
           format={pct}
         />
-        <Slider
-          label="Size"
-          value={recipe.grain.size}
-          onChange={grain('size')}
-          min={1}
-          max={8}
-          step={0.5}
-        />
+        <Advanced id="grain">
+          <Slider
+            label="Size"
+            value={recipe.grain.size}
+            onChange={grain('size')}
+            min={1}
+            max={8}
+            step={0.5}
+          />
+        </Advanced>
       </Section>
     </>
   )
 }
 
+/** Speed is the loop length in plain words. Other lengths (set under Advanced) show as "Custom". */
+const SPEEDS = [
+  { value: 'slow', label: 'Slow', seconds: 16 },
+  { value: 'medium', label: 'Medium', seconds: 8 },
+  { value: 'fast', label: 'Fast', seconds: 4 },
+] as const
+
 export function MotionTab() {
   const playing = useHaloStore((s) => s.playing)
   const { setPlaying } = useHaloStore.getState()
   const { recipe, update } = usePanelState()
+  const still = recipe.motion.mode === 'still'
+  const speed =
+    SPEEDS.find((x) => x.seconds === recipe.motion.duration)?.value ?? 'custom'
   return (
     <>
       <Section title="Motion">
@@ -332,36 +354,54 @@ export function MotionTab() {
           options={MOTION_MODES.map((m) => ({ value: m.id, label: m.label }))}
         />
         <Select
-          label="Loop length"
-          value={String(recipe.motion.duration)}
-          disabled={recipe.motion.mode === 'still'}
-          onChange={(v) =>
-            update((r) => ({ ...r, motion: { ...r.motion, duration: Number(v) } }))
-          }
-          options={LOOP_DURATIONS.map((d) => ({
-            value: String(d),
-            label: `${d} seconds`,
-          }))}
-        />
-        <Slider
-          label="Strength"
-          value={recipe.motion.strength}
-          disabled={recipe.motion.mode === 'still'}
-          onChange={(v) =>
-            update((r) => ({ ...r, motion: { ...r.motion, strength: v } }))
-          }
-          min={0}
-          max={1}
-          step={0.01}
-          format={pct}
+          label="Speed"
+          value={speed}
+          disabled={still}
+          onChange={(v) => {
+            const seconds = SPEEDS.find((x) => x.value === v)?.seconds
+            if (seconds)
+              update((r) => ({ ...r, motion: { ...r.motion, duration: seconds } }))
+          }}
+          options={[
+            ...SPEEDS.map(({ value, label }) => ({ value, label })),
+            ...(speed === 'custom'
+              ? [{ value: 'custom', label: `Custom (${recipe.motion.duration} s)` }]
+              : []),
+          ]}
         />
         <Button
-          disabled={recipe.motion.mode === 'still'}
+          disabled={still}
           aria-pressed={playing}
           onClick={() => setPlaying(!playing)}
         >
           {playing ? 'Pause motion' : 'Play motion'}
         </Button>
+        <Advanced id="motion">
+          <Select
+            label="Loop length"
+            value={String(recipe.motion.duration)}
+            disabled={still}
+            onChange={(v) =>
+              update((r) => ({ ...r, motion: { ...r.motion, duration: Number(v) } }))
+            }
+            options={LOOP_DURATIONS.map((d) => ({
+              value: String(d),
+              label: `${d} seconds`,
+            }))}
+          />
+          <Slider
+            label="Strength"
+            value={recipe.motion.strength}
+            disabled={still}
+            onChange={(v) =>
+              update((r) => ({ ...r, motion: { ...r.motion, strength: v } }))
+            }
+            min={0}
+            max={1}
+            step={0.01}
+            format={pct}
+          />
+        </Advanced>
       </Section>
     </>
   )
@@ -374,7 +414,7 @@ export function ExportTab() {
   return (
     <>
       <ExportSection />
-      <Section title="Interface">
+      <Section title="App">
         <ThemeToggle />
         {layout === 'mobile' && (
           <Toggle

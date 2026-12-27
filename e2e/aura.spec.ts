@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { expect, test, type Page } from '@playwright/test'
+import { openAllAdvanced } from './advanced'
 
 // Renders the aura at a fixed seed and compares it with saved pictures. The picture is
 // read straight from the artboard, so the window size doesn't matter.
@@ -42,6 +43,7 @@ const SHAPES = {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
+  await openAllAdvanced(page)
   await page.goto('/')
   await expect(page.getByTestId('halo-canvas')).toBeVisible()
   await setRecipe(page, { seed: 7 })
